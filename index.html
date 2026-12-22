@@ -1,0 +1,2435 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>전설의 대장간 & 심연의 동굴</title>
+    <meta name="description" content="검을 +50강까지 강화하고 심연의 동굴에서 몬스터를 물리치는 강화 게임">
+    <meta name="theme-color" content="#0e1019">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta property="og:title" content="전설의 대장간 & 심연의 동굴">
+    <meta property="og:description" content="검을 +50강까지 강화해 보세요!">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="stylesheet" href="tailwind.css">
+    <style>
+        @font-face { font-family: 'Noto Sans KR'; font-weight: 400; src: url('sans-400.woff2') format('woff2'); font-display: swap; }
+        @font-face { font-family: 'Noto Sans KR'; font-weight: 700; src: url('sans-700.woff2') format('woff2'); font-display: swap; }
+        @font-face { font-family: 'Noto Sans KR'; font-weight: 900; src: url('sans-900.woff2') format('woff2'); font-display: swap; }
+        @font-face { font-family: 'Noto Serif KR'; font-weight: 900; src: url('serif-900.woff2') format('woff2'); font-display: swap; }
+        @font-face { font-family: 'Cinzel'; font-weight: 700; src: url('cinzel-700.woff2') format('woff2'); font-display: swap; }
+        @font-face { font-family: 'Cinzel'; font-weight: 900; src: url('cinzel-900.woff2') format('woff2'); font-display: swap; }
+        /* ==========================================================================
+           커스텀 다크 옵시디언 & 용암 골드 테마 (Grand Dark Fantasy Theme)
+           ========================================================================== */
+        :root {
+            --bg-obsidian: #07080c;
+            --panel-dark: #10121b;
+            --gold-primary: #f59e0b;
+            --gold-light: #fde047;
+            --crimson-deep: #dc2626;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: var(--bg-obsidian);
+            color: #e2e8f0;
+            background-image:
+                radial-gradient(circle at 50% -15%, rgba(245, 158, 11, 0.22) 0%, transparent 55%),
+                radial-gradient(circle at 10% 80%, rgba(220, 38, 38, 0.14) 0%, transparent 45%),
+                radial-gradient(circle at 90% 80%, rgba(124, 58, 237, 0.14) 0%, transparent 45%),
+                linear-gradient(180deg, #07080c 0%, #0c0e16 100%);
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        .font-cinzel { font-family: 'Cinzel', serif; }
+        .font-serif-kr { font-family: 'Noto Serif KR', serif; }
+
+        /* 웅장한 고딕 프레임 & 룬 코너 장식 */
+        .grand-panel {
+            background: linear-gradient(180deg, rgba(20, 23, 35, 0.94) 0%, rgba(12, 14, 22, 0.97) 100%);
+            border: 1px solid rgba(245, 158, 11, 0.28);
+            box-shadow: 0 12px 45px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(253, 224, 71, 0.12);
+            position: relative;
+        }
+
+        .grand-panel::before, .grand-panel::after {
+            content: '';
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border-color: rgba(251, 191, 36, 0.65);
+            pointer-events: none;
+        }
+        .grand-panel::before {
+            top: -1px; left: -1px;
+            border-top-width: 2px; border-left-width: 2px;
+            border-top-left-radius: 14px;
+        }
+        .grand-panel::after {
+            bottom: -1px; right: -1px;
+            border-bottom-width: 2px; border-right-width: 2px;
+            border-bottom-right-radius: 14px;
+        }
+
+        /* 배경 불꽃 파티클 */
+        .ember {
+            position: fixed;
+            bottom: -15px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+            animation: floatUp linear infinite;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) translateX(0) scale(1); opacity: 0.9; }
+            50% { transform: translateY(-50vh) translateX(18px) scale(0.75); opacity: 1; }
+            100% { transform: translateY(-105vh) translateX(-12px) scale(0.1); opacity: 0; }
+        }
+
+        /* 검 부유 및 마법진 회전 */
+        @keyframes swordFloat {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-12px) rotate(1.5deg); }
+        }
+        .animate-sword-float { animation: swordFloat 3.2s ease-in-out infinite; }
+
+        /* 사선(비스듬한) 검 기본 각도 — 래퍼 애니메이션과 분리하여 각도 유지 */
+        .sword-diagonal {
+            transform: rotate(35deg);
+            transform-origin: center center;
+        }
+        .sword-diagonal-sm {
+            transform: rotate(35deg) scale(0.92);
+            transform-origin: center center;
+        }
+
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin-slow { animation: spinSlow 20s linear infinite; }
+
+        /* ==========================================================================
+           위에서 내려찍는 거대 대장장이 망치 애니메이션 (Overhead Hammer Slam)
+           ========================================================================== */
+        @keyframes overheadHammerSlam {
+            0% {
+                opacity: 0;
+                transform: translate(-46%, -180px) rotate(-52deg) scale(0.8);
+            }
+            25% {
+                opacity: 1;
+                transform: translate(-46%, -135px) rotate(-64deg) scale(1.08);
+            }
+            58% {
+                opacity: 1;
+                transform: translate(-48%, -10px) rotate(18deg) scale(1.02);
+            }
+            72% {
+                opacity: 1;
+                transform: translate(-48%, -24px) rotate(8deg) scale(0.98);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-46%, -80px) rotate(-22deg) scale(0.9);
+            }
+        }
+        .animate-overhead-hammer {
+            animation: overheadHammerSlam 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* 모루 위 검 피격 리액션 */
+        @keyframes anvilSwordImpact {
+            0%, 48% { transform: scale(1) translateY(0); filter: brightness(1); }
+            56% { transform: scale(1.22, 0.78) translateY(14px); filter: brightness(3.2) drop-shadow(0 0 35px #fde047); }
+            75% { transform: scale(0.94, 1.08) translateY(-6px); filter: brightness(1.4); }
+            100% { transform: scale(1) translateY(0); filter: brightness(1); }
+        }
+        .animate-anvil-impact {
+            animation: anvilSwordImpact 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* 화면 흔들림 (일반 & 초강력) */
+        @keyframes screenShake {
+            0%, 100% { transform: translate(0, 0); }
+            15%, 45%, 75% { transform: translate(-6px, 4px); }
+            30%, 60%, 90% { transform: translate(6px, -4px); }
+        }
+        .animate-shake { animation: screenShake 0.38s ease-in-out; }
+
+        @keyframes megaShake {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            10%, 30%, 50%, 70%, 90% { transform: translate(-12px, 8px) scale(1.01); }
+            20%, 40%, 60%, 80% { transform: translate(12px, -8px) scale(0.99); }
+        }
+        .animate-mega-shake { animation: megaShake 0.65s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+
+        /* 충격파 링 */
+        @keyframes shockwaveExpand {
+            0% { transform: translate(-50%, -50%) scale(0.15); opacity: 1; border-width: 8px; }
+            100% { transform: translate(-50%, -50%) scale(2.5); opacity: 0; border-width: 1px; }
+        }
+        .shockwave-ring {
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 140px; height: 140px;
+            border-radius: 9999px;
+            pointer-events: none;
+            z-index: 25;
+            animation: shockwaveExpand 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* 시네마틱 컷인 (+5강 초월 / +10강 신화 강림) */
+        @keyframes cutinSlide {
+            0% { opacity: 0; transform: scale(1.35); filter: blur(10px); }
+            15% { opacity: 1; transform: scale(1); filter: blur(0px); }
+            80% { opacity: 1; transform: scale(1.03); filter: blur(0px); }
+            100% { opacity: 0; transform: scale(0.95); filter: blur(6px); }
+        }
+        .animate-cutin { animation: cutinSlide 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+        /* 파괴 산산조각 효과 */
+        @keyframes shatterEffect {
+            0% { transform: scale(1); opacity: 1; }
+            30% { transform: scale(1.25); filter: brightness(3.5) hue-rotate(90deg); }
+            100% { transform: scale(0.25) rotate(55deg); opacity: 0; filter: grayscale(1) blur(10px); }
+        }
+        .animate-shatter { animation: shatterEffect 0.6s forwards; }
+
+        /* ==========================================================================
+           심연의 동굴 전투 애니메이션 (Slash & Monster Hit)
+           ========================================================================== */
+        @keyframes heroSlash {
+            0% { transform: rotate(-25deg) translateX(0) scale(1); }
+            35% { transform: rotate(58deg) translateX(48px) scale(1.18); filter: brightness(1.8); }
+            100% { transform: rotate(-25deg) translateX(0) scale(1); }
+        }
+        .animate-hero-slash { animation: heroSlash 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+
+        @keyframes monsterHit {
+            0% { transform: translateX(0) scale(1); filter: brightness(1); }
+            25% { transform: translateX(14px) scale(0.92); filter: brightness(2.6) saturate(2); }
+            60% { transform: translateX(-6px) scale(1.03); }
+            100% { transform: translateX(0) scale(1); filter: brightness(1); }
+        }
+        .animate-monster-hit { animation: monsterHit 0.25s ease-out; }
+
+        @keyframes monsterIdle {
+            0%, 100% { transform: translateY(0) scale(1, 1); }
+            50% { transform: translateY(-6px) scale(1.03, 0.97); }
+        }
+        .animate-monster-idle { animation: monsterIdle 2.2s ease-in-out infinite; }
+
+        @keyframes monsterShadowPulse {
+            0%, 100% { transform: scaleX(1); opacity: 0.78; }
+            50% { transform: scaleX(0.84); opacity: 0.45; }
+        }
+        .animate-monster-shadow { animation: monsterShadowPulse 2.2s ease-in-out infinite; }
+
+        @keyframes monsterCorePulse {
+            0%, 100% { opacity: 0.85; filter: brightness(1); }
+            50% { opacity: 1; filter: brightness(1.38); }
+        }
+        .animate-monster-core { animation: monsterCorePulse 1.5s ease-in-out infinite; }
+
+        @keyframes monsterFloatParticle {
+            0%, 100% { transform: translateY(0px); opacity: 0.65; }
+            50% { transform: translateY(-7px); opacity: 1; }
+        }
+        .animate-monster-float { animation: monsterFloatParticle 2.8s ease-in-out infinite; }
+
+        @keyframes damageFloat {
+            0% { opacity: 1; transform: translate(-50%, 0) scale(0.7); }
+            20% { opacity: 1; transform: translate(-50%, -18px) scale(1.15); }
+            100% { opacity: 0; transform: translate(-50%, -65px) scale(0.95); }
+        }
+        .damage-popup {
+            position: absolute;
+            pointer-events: none;
+            z-index: 40;
+            animation: damageFloat 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* 등급별 오라 글로우 */
+        .glow-0 { filter: drop-shadow(0 0 8px rgba(148, 163, 184, 0.35)); }
+        .glow-1 { filter: drop-shadow(0 0 14px rgba(74, 222, 128, 0.6)); }
+        .glow-2 { filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.75)); }
+        .glow-3 { filter: drop-shadow(0 0 24px rgba(168, 85, 247, 0.85)); }
+        .glow-4 { filter: drop-shadow(0 0 30px rgba(245, 158, 11, 0.9)) drop-shadow(0 0 10px #fef08a); }
+        .glow-5 { filter: drop-shadow(0 0 36px rgba(239, 68, 68, 0.95)) drop-shadow(0 0 14px #fde047); }
+        .glow-6 { filter: drop-shadow(0 0 42px rgba(236, 72, 153, 1)) drop-shadow(0 0 18px #ffffff) drop-shadow(0 0 28px #38bdf8); }
+        /* +21강 ~ +35강 등급별 입체 전용 오라 글로우 */
+        .glow-genesis { filter: drop-shadow(0 0 16px rgba(52, 211, 153, 0.85)) drop-shadow(0 0 34px rgba(16, 185, 129, 0.45)); }
+        .glow-apocalypse { filter: drop-shadow(0 0 18px rgba(244, 63, 94, 0.9)) drop-shadow(0 0 36px rgba(159, 18, 57, 0.55)); }
+        .glow-eternity { filter: drop-shadow(0 0 18px rgba(129, 140, 248, 0.9)) drop-shadow(0 0 36px rgba(79, 70, 229, 0.5)); }
+        .glow-absolute { filter: drop-shadow(0 0 18px rgba(253, 224, 71, 0.92)) drop-shadow(0 0 38px rgba(245, 158, 11, 0.52)); }
+        .glow-chaos { filter: drop-shadow(0 0 16px rgba(248, 113, 113, 0.95)) drop-shadow(0 0 36px rgba(185, 28, 28, 0.65)); }
+        /* +36강 ~ +50강 우주 / 차원 / 태초신 전용 입체 오라 글로우 */
+        .glow-cosmic { filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.95)) drop-shadow(0 0 38px rgba(236, 72, 153, 0.65)); }
+        .glow-dimension { filter: drop-shadow(0 0 20px rgba(45, 212, 191, 0.95)) drop-shadow(0 0 42px rgba(168, 85, 247, 0.72)); }
+        .glow-primordial { filter: drop-shadow(0 0 22px rgba(253, 224, 71, 1)) drop-shadow(0 0 44px rgba(236, 72, 153, 0.85)) drop-shadow(0 0 60px rgba(56, 189, 248, 0.65)); }
+
+        /* 모바일 터치 최적화 (더블 탭 확대 방지) */
+        button, a, input, select {
+            touch-action: manipulation;
+        }
+
+        .animate-monster-idle.animate-monster-hit { animation: monsterHit 0.25s ease-out; }
+        .safe-top { padding-top: env(safe-area-inset-top); }
+        #sword-stage, .stage-shake { will-change: transform; }
+        .tab-btn { border: 1px solid #282e42; background: #121520; color: #cbd5e1; font-weight: 700; }
+        .tab-btn.tab-on {
+            border-color: rgba(251, 191, 36, 0.7); color: #fde68a; font-weight: 900;
+            background: linear-gradient(90deg, rgba(217,119,6,.3), rgba(234,88,12,.3), rgba(217,119,6,.3)), #121520;
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.25);
+        }
+        .tab-short { display: none; }
+        .modal-body { overscroll-behavior: contain; }
+        body.modal-open { overflow: hidden; }
+
+        /* ==========================================================================
+           폰 / 작은 태블릿 레이아웃: 하단 탭 바 + 한 화면 강화
+           ========================================================================== */
+        @media (max-width: 1023px) {
+            body { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; overscroll-behavior-y: none; overflow-x: clip; }
+            :root { --nav-h: calc(3.6rem + env(safe-area-inset-bottom)); }
+            #app-header { position: sticky; top: 0; }
+            #hdr-wrap { padding: .45rem .75rem; gap: .4rem; }
+            #hdr-brand { flex: 1; min-width: 0; gap: .45rem; }
+            #hdr-logo { width: 2rem; height: 2rem; border-radius: .7rem; }
+            #hdr-logo > div { border-radius: .6rem; }
+            #hdr-logo svg { width: 1.1rem; height: 1.1rem; }
+            #hdr-brand h1 { font-size: .95rem; white-space: nowrap; }
+            #hdr-brand p { display: none; }
+            #hdr-bar { display: contents; }
+            #hdr-util { order: 1; width: auto; margin: 0; gap: .3rem; }
+            #hdr-util button { min-height: 2.4rem; min-width: 2.4rem; justify-content: center; padding: 0 .55rem; }
+            #hdr-money { order: 2; display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: .35rem; width: 100%; }
+            #hdr-money > div { min-width: 0; padding: .25rem .45rem; }
+            #hdr-money .lbl { white-space: nowrap; }
+            #hdr-money button { min-height: 2rem; min-width: 2rem; padding: 0 .4rem; }
+            #hdr-money .money-icon { display: none; }
+            #ui-gold { font-size: .85rem; }
+            .buy-long { display: none; }
+
+            #tab-nav {
+                position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+                padding: .35rem max(.6rem, env(safe-area-inset-right)) calc(.35rem + env(safe-area-inset-bottom)) max(.6rem, env(safe-area-inset-left));
+                border-top: 1px solid rgba(245, 158, 11, .3); background: #0a0c13;
+            }
+            #tab-nav .tab-btn { min-height: 2.9rem; padding: 0 .3rem; gap: .35rem; white-space: nowrap; }
+            .tab-long { display: none; }
+            .tab-short { display: inline; }
+
+            #game-container { padding: .6rem; }
+            footer { padding-bottom: calc(var(--nav-h) + .8rem); }
+            .play-panel { padding: .7rem; overflow: visible; }
+            #forge-head > div:first-child { margin-bottom: .2rem; padding-top: .1rem; padding-bottom: .1rem; }
+            #ui-sword-name { font-size: 1.3rem; line-height: 1.3; }
+            #forge-stats { margin-top: .35rem; gap: .35rem; flex-wrap: nowrap; }
+            #forge-stats > div { padding: .3rem .5rem; font-size: .72rem; white-space: nowrap; }
+            #sword-stage { height: clamp(10.5rem, 27dvh, 20rem); margin: .5rem 0; }
+            #prob-box { padding: .55rem; margin-bottom: .5rem; }
+            #prob-box > div + div { margin-top: .45rem; padding-top: .45rem; }
+            #prob-box .bar-wrap { margin-bottom: .4rem; }
+            #prob-box .prob-cell { padding: .15rem; }
+
+            /* 강화 버튼 묶음은 항상 손이 닿는 화면 아래에 고정 */
+            .action-dock {
+                position: sticky; bottom: var(--nav-h); z-index: 20;
+                margin: 0 -.7rem -.7rem; padding: .5rem .7rem .6rem;
+                background: linear-gradient(180deg, rgba(12,14,22,.9), #0c0e16 25%); border-radius: 0 0 1rem 1rem;
+            }
+            #forge-actions > * + * { margin-top: .4rem; }
+            #opt-box { padding: .1rem .5rem; }
+            #opt-box > div { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: .4rem; }
+            #opt-box label { border: 0; padding: 0; min-height: 2.5rem; font-size: .74rem; white-space: nowrap; }
+            #btn-enhance { padding: 0; min-height: 3.2rem; }
+            #forge-sub button { min-height: 2.6rem; padding: 0; font-size: .8rem; }
+
+            #cave-head { margin-bottom: .5rem; }
+            #cave-head button { min-height: 2.4rem; }
+            #cave-hp { margin-bottom: .6rem; }
+            #cave-arena { height: clamp(11rem, 34dvh, 22rem); margin-bottom: .6rem; padding: 0 6%; }
+            #cave-hero-sword-svg { width: 7rem; height: 7rem; }
+            #monster-svg { width: 8.5rem; height: 8.5rem; }
+            #cave-equipped-name { max-width: 8rem; }
+            #cave-actions { display: grid; grid-template-columns: 1.5fr 1fr; gap: .5rem; }
+            #cave-actions button { padding: 0 .4rem; min-height: 3.6rem; font-size: .92rem; }
+
+            #toast-container { left: .75rem; right: .75rem; bottom: auto; top: calc(6.4rem + env(safe-area-inset-top)); align-items: center; }
+            .modal-shell { padding: max(.6rem, env(safe-area-inset-top)) .6rem max(.6rem, env(safe-area-inset-bottom)); }
+            .modal-shell > div { max-height: 100%; }
+        }
+
+        @media (max-width: 400px) {
+            #hdr-brand h1 { font-size: .8rem; letter-spacing: -.04em; }
+            #cave-actions button { font-size: .85rem; }
+            #hdr-util { gap: .2rem; }
+        }
+        @media (max-width: 350px) { #hdr-logo { display: none; } #hdr-brand h1 { font-size: .74rem; } }
+        /* 작은 폰 세로 화면: 확률표까지 보이도록 무대를 낮춤 */
+        @media (max-width: 1023px) and (max-height: 720px) and (orientation: portrait) {
+            #sword-stage { height: clamp(6rem, calc(100dvh - 33.4rem), 11rem); margin: .35rem 0; }
+            #sword-svg { width: 7.5rem; height: 7.5rem; }
+            #jump-box, #forge-head > div:first-child { display: none; }
+            #prob-box { padding: .4rem .55rem; }
+            #ui-sword-name { font-size: 1.15rem; }
+        }
+
+        /* 폰 가로 화면: 왼쪽은 무대, 오른쪽은 버튼 */
+        @media (max-width: 1023px) and (max-height: 520px) and (orientation: landscape) {
+            :root { --nav-h: calc(2.7rem + env(safe-area-inset-bottom)); }
+            #hdr-wrap { flex-wrap: nowrap; padding: .25rem max(.6rem, env(safe-area-inset-right)) .25rem max(.6rem, env(safe-area-inset-left)); }
+            #hdr-brand { flex: none; }
+            #hdr-brand h1 { display: none; }
+            #hdr-money { order: 1; flex: 1; width: auto; }
+            #hdr-money > div { padding: .1rem .5rem; }
+            #hdr-util { order: 2; }
+            #tab-nav { padding-top: .2rem; padding-bottom: calc(.2rem + env(safe-area-inset-bottom)); }
+            #tab-nav .tab-btn { min-height: 2.2rem; }
+            #game-container { padding: .35rem max(.6rem, env(safe-area-inset-right)) .35rem max(.6rem, env(safe-area-inset-left)); }
+            .play-panel { display: grid; grid-template-columns: 1fr 1.1fr; column-gap: .8rem; padding: .5rem .7rem; }
+            .action-dock { position: static; margin: 0; padding: 0; background: none; }
+            #forge-panel { grid-template-rows: auto 1fr; }
+            #forge-head { grid-area: 1 / 1; }
+            #sword-stage { grid-area: 2 / 1; height: auto; min-height: 9rem; margin: .35rem 0 0; }
+            #prob-box { grid-area: 1 / 2 / 3 / 3; align-self: start; padding: .35rem .55rem; margin: 0; }
+            #forge-actions { grid-area: 1 / 2 / 3 / 3; align-self: end; margin-top: 7.6rem; }
+            #jump-box { display: none; }
+            #ui-sword-name { font-size: 1.05rem; }
+            #ui-next-atk { display: none; }
+            #opt-box label { min-height: 2rem; }
+            #btn-enhance { min-height: 2.6rem; font-size: 1rem; }
+            #forge-sub button { min-height: 2.2rem; }
+            #sword-svg { width: 9.5rem; height: 9.5rem; }
+            #cave-panel { grid-template-rows: auto auto 1fr; }
+            #cave-head { grid-area: 1 / 2; }
+            #cave-hp { grid-area: 2 / 2; }
+            #cave-actions { grid-area: 3 / 2; align-self: end; }
+            #cave-arena { grid-area: 1 / 1 / 4 / 2; height: 100%; min-height: 15.5rem; margin: 0; }
+            #cave-hero-sword-svg { width: 5.5rem; height: 5.5rem; }
+            #monster-svg { width: 7rem; height: 7rem; }
+            #toast-container { top: 3.2rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .ember, .animate-shake, .animate-mega-shake { animation: none !important; }
+        }
+
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0a0c12; }
+        ::-webkit-scrollbar-thumb { background: #2d3348; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #4b5575; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between relative">
+
+    <!-- 배경 불꽃 파티클 컨테이너 -->
+    <div id="embers-container"></div>
+
+    <!-- 전체 화면 시네마틱 컷인 오버레이 (+5강 초월 / +10강 신화 강림) -->
+    <div id="cinematic-overlay" class="fixed inset-0 z-50 pointer-events-none hidden items-center justify-center overflow-hidden">
+        <div id="cinematic-backdrop" class="absolute inset-0 transition-opacity duration-300"></div>
+        <div id="cinematic-rays" class="absolute w-[180vmax] h-[180vmax] animate-spin-slow opacity-40"></div>
+        <div id="cinematic-content" class="relative z-10 text-center px-6 py-8 rounded-3xl border-2 backdrop-blur-md shadow-2xl max-w-xl mx-4">
+            <div id="cinematic-sub" class="font-cinzel text-xs sm:text-sm font-black tracking-[0.35em] uppercase mb-2">MIRACLE</div>
+            <div id="cinematic-title" class="text-3xl sm:text-5xl font-black tracking-tight">👑 신화 강림!!</div>
+            <div id="cinematic-desc" class="text-sm sm:text-base font-bold mt-3 opacity-95"></div>
+        </div>
+    </div>
+
+    <!-- 커스텀 토스트 알림 컨테이너 -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==========================================================================
+         상단 웅장한 왕실 대장간 헤더 & 메인 뷰 전환 네비게이션
+         ========================================================================== -->
+    <header id="app-header" class="safe-top relative z-30 bg-gradient-to-b from-[#0e1019] to-[#090b11]/95 backdrop-blur-xl border-b border-amber-500/30 shadow-[0_8px_30px_rgba(0,0,0,0.85)]">
+        <div id="hdr-wrap" class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- 엠블럼 & 타이틀 -->
+            <div id="hdr-brand" class="flex items-center gap-2 sm:gap-3">
+                <div id="hdr-logo" class="shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-300 via-amber-500 to-red-700 p-0.5 shadow-[0_0_20px_rgba(245,158,11,0.45)]">
+                    <div class="w-full h-full bg-[#0d0f17] rounded-[14px] flex items-center justify-center">
+                        <svg class="w-6 h-6 sm:w-7 sm:h-7 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z"></path>
+                        </svg>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-serif-kr text-base sm:text-2xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-amber-400 to-orange-500 drop-shadow">
+                            전설의 대장간 & 심연의 동굴
+                        </h1>
+                    </div>
+                    <p class="text-[9px] sm:text-[11px] font-cinzel text-amber-500/80 tracking-[0.2em] mt-0.5 sm:mt-0">FORGE OF GODS &bull; ABYSSAL CAVE</p>
+                </div>
+            </div>
+
+            <!-- 보유 재화 및 유틸리티 바 -->
+            <div id="hdr-bar" class="flex flex-wrap items-center gap-1.5 sm:gap-2.5 w-full lg:w-auto mt-1 lg:mt-0">
+                <div id="hdr-money" class="flex items-center gap-2.5">
+                <!-- 보유 골드 -->
+                <div class="flex-1 lg:flex-none flex items-center gap-1.5 sm:gap-2 bg-[#131622] border border-amber-500/40 px-2 sm:px-3.5 py-1.5 rounded-xl shadow-inner min-w-[28%]">
+                    <span class="money-icon text-amber-400 text-sm sm:text-lg">🪙</span>
+                    <div>
+                        <div class="text-[9px] sm:text-[10px] lbl text-slate-400 leading-none mb-0.5">🪙 골드</div>
+                        <div id="ui-gold" class="text-xs sm:text-base font-black text-amber-300 truncate">50,000 G</div>
+                    </div>
+                </div>
+
+                <!-- 파괴 방지권 -->
+                <div class="flex-1 lg:flex-none flex items-center justify-between gap-1.5 sm:gap-2 bg-[#131622] border border-cyan-500/40 px-2 sm:px-3.5 py-1.5 rounded-xl shadow-inner min-w-[28%]">
+                    <div class="flex items-center gap-1.5">
+                        <span class="money-icon text-cyan-400 text-sm sm:text-lg">🛡️</span>
+                        <div>
+                            <div class="text-[9px] sm:text-[10px] lbl text-slate-400 leading-none mb-0.5">🛡️ 방지권</div>
+                            <div id="ui-protects" class="text-xs sm:text-base font-black text-cyan-300">2 개</div>
+                        </div>
+                    </div>
+                    <button onclick="buyProtection(1)" class="bg-cyan-500/20 hover:bg-cyan-500/40 border border-cyan-400/50 text-cyan-200 text-[10px] sm:text-xs font-bold px-1.5 py-1 rounded-lg transition active:scale-95 shrink-0" title="파괴 방지권 구매 (5,000 G)">
+                        +<span class="buy-long">구매</span>
+                    </button>
+                </div>
+
+                <!-- 행운의 물약 -->
+                <div class="flex-1 lg:flex-none flex items-center justify-between gap-1.5 sm:gap-2 bg-[#131622] border border-emerald-500/40 px-2 sm:px-3.5 py-1.5 rounded-xl shadow-inner min-w-[28%]">
+                    <div class="flex items-center gap-1.5">
+                        <span class="money-icon text-emerald-400 text-sm sm:text-lg">🧪</span>
+                        <div>
+                            <div class="text-[9px] sm:text-[10px] lbl text-slate-400 leading-none mb-0.5">🧪 물약</div>
+                            <div id="ui-luck-potions" class="text-xs sm:text-base font-black text-emerald-300">2 개</div>
+                        </div>
+                    </div>
+                    <button onclick="buyLuckPotion(1)" class="bg-emerald-500/20 hover:bg-emerald-500/40 border border-emerald-400/50 text-emerald-200 text-[10px] sm:text-xs font-bold px-1.5 py-1 rounded-lg transition active:scale-95 shrink-0" title="행운의 물약 구매 (8,000 G, 성공 확률 +5%)">
+                        +<span class="buy-long">구매</span>
+                    </button>
+                </div>
+
+                </div>
+                <!-- 사운드 / 도감 / 통계 -->
+                <div id="hdr-util" class="flex items-center justify-end gap-1.5 w-full sm:w-auto mt-1 sm:mt-0">
+                    <button id="btn-sound" onclick="toggleSound()" class="p-2 sm:p-2.5 bg-[#161a27] hover:bg-[#22283b] border border-[#2f364f] rounded-xl text-slate-300 transition active:scale-95" title="효과음 켜기/끄기" aria-label="효과음 켜기/끄기">
+                        🔊
+                    </button>
+                    <button aria-label="검 도감" onclick="openModal('modal-codex')" class="px-2.5 sm:px-3 py-2 bg-[#161a27] hover:bg-[#22283b] border border-amber-500/35 rounded-xl text-[11px] sm:text-sm font-bold text-amber-300 flex items-center gap-1.5 transition active:scale-95">
+                        <span>📖</span> <span class="buy-long">검 도감</span>
+                    </button>
+                    <button aria-label="통계" onclick="openModal('modal-stats')" class="px-2.5 sm:px-3 py-2 bg-[#161a27] hover:bg-[#22283b] border border-[#2f364f] rounded-xl text-[11px] sm:text-sm font-bold text-slate-200 flex items-center gap-1.5 transition active:scale-95">
+                        <span>📊</span> <span class="buy-long">통계</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </header>
+
+        <!-- 3대 핵심 모드 전환 탭 바 (대장간 / 무기고 창고 / 심연의 동굴) -->
+        <nav id="tab-nav" class="relative z-20 bg-[#0a0c13] border-t border-[#1e2334] px-4 py-2">
+            <div class="max-w-7xl mx-auto grid grid-cols-3 gap-2 sm:gap-3">
+                <button id="tab-btn-forge" onclick="switchTab('forge')" class="tab-btn tab-on py-2.5 px-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                    <span class="text-base sm:text-lg">🔨</span>
+                    <span class="tab-long">전설의 대장간</span><span class="tab-short">대장간</span>
+                </button>
+
+                <button id="tab-btn-warehouse" onclick="switchTab('warehouse')" class="tab-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                    <span class="text-base sm:text-lg">🏛️</span>
+                    <span class="tab-long">검 보관 창고</span><span class="tab-short">창고</span>
+                    <span id="nav-warehouse-count" class="px-2 py-0.5 text-[11px] font-black rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">0/16</span>
+                </button>
+
+                <button id="tab-btn-cave" onclick="switchTab('cave')" class="tab-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                    <span class="text-base sm:text-lg">🐉</span>
+                    <span class="tab-long">심연의 동굴</span><span class="tab-short">동굴</span>
+                    <span id="nav-cave-wave" class="px-2 py-0.5 text-[11px] font-black rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">Lv.1</span>
+                </button>
+            </div>
+        </nav>
+
+    <!-- ==========================================================================
+         메인 컨텐츠 영역 (3개 탭 전환)
+         ========================================================================== -->
+    <main id="game-container" class="relative z-10 flex-1 max-w-7xl w-full mx-auto p-4">
+
+        <!-- [TAB 1] 전설의 대장간 (FORGE VIEW) -->
+        <div id="view-forge" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            
+            <!-- 좌측: 대장간 모루 & 위에서 내려찍는 망치 스테이지 (7컬럼) -->
+            <section id="forge-panel" class="play-panel lg:col-span-7 grand-panel rounded-2xl p-5 sm:p-6">
+                <!-- 상단 검 등급 & 이름 헤더 -->
+                <div id="forge-head" class="text-center relative z-10">
+                    <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-[#181c29] border border-amber-500/30 text-xs font-black tracking-wide mb-2 shadow">
+                        <span id="ui-tier-badge" class="w-2.5 h-2.5 rounded-full bg-slate-400 animate-pulse"></span>
+                        <span id="ui-tier-name">일반 등급</span>
+                        <span class="text-slate-600">|</span>
+                        <span id="ui-weapon-type" class="text-amber-200 font-bold">단검</span>
+                    </div>
+                    <h2 id="ui-sword-name" class="font-serif-kr text-2xl sm:text-3xl font-black tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] transition-all duration-300">
+                        +0 녹슨 숏소드
+                    </h2>
+                    <div id="forge-stats" class="mt-2.5 flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm">
+                        <div class="bg-[#0b0d14] px-3.5 py-1.5 rounded-xl border border-[#252b3d] shadow-inner">
+                            <span class="text-slate-400">⚔️ 전투력:</span>
+                            <span id="ui-atk" class="font-black text-rose-400 ml-1">10</span>
+                            <span id="ui-next-atk" class="text-xs font-bold text-emerald-400 ml-1">(→ 18)</span>
+                        </div>
+                        <div class="bg-[#0b0d14] px-3.5 py-1.5 rounded-xl border border-[#252b3d] shadow-inner">
+                            <span class="text-slate-400">💰 판매가:</span>
+                            <span id="ui-sell-price" class="font-black text-amber-400 ml-1">판매 불가</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 중앙 대장간 모루 & 오버헤드 망치 스테이지 -->
+                <div id="sword-stage" class="relative my-3 sm:my-5 h-56 sm:h-80 flex items-center justify-center rounded-2xl bg-[radial-gradient(ellipse_at_center,#1d2236_0%,#0b0d14_75%,#07080c_100%)] border border-amber-500/25 shadow-inner overflow-hidden">
+                    <!-- 회전 마법진 배경 -->
+                    <div id="magic-circle-bg" class="absolute w-64 h-64 pointer-events-none opacity-20 transition-all duration-700 text-slate-400">
+                        <svg viewBox="0 0 200 200" class="w-full h-full animate-spin-slow">
+                            <circle cx="100" cy="100" r="92" fill="none" stroke="currentColor" stroke-width="0.9" stroke-dasharray="4 4"/>
+                            <circle cx="100" cy="100" r="78" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="14 6"/>
+                            <polygon points="100,14 175,143 25,143" fill="none" stroke="currentColor" stroke-width="0.8" opacity="0.65"/>
+                            <polygon points="100,186 175,57 25,57" fill="none" stroke="currentColor" stroke-width="0.8" opacity="0.65"/>
+                        </svg>
+                    </div>
+
+                    <!-- 다중 오라 후광 -->
+                    <div id="sword-aura-bg" class="absolute w-52 h-52 rounded-full bg-slate-500/10 blur-3xl transition-all duration-500"></div>
+
+                    <!-- 파티클 스파크 컨테이너 -->
+                    <div id="stage-particles" class="absolute inset-0 pointer-events-none z-[25]"></div>
+
+                    <!-- 결과 플로팅 배너 알림 -->
+                    <div id="result-banner" class="absolute top-3.5 left-1/2 -translate-x-1/2 z-30 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2 w-max max-w-[92%]">
+                        <span id="result-banner-text" class="inline-block px-4 py-1.5 rounded-full font-black text-xs sm:text-sm tracking-wider shadow-2xl border">
+                            강화 성공!
+                        </span>
+                    </div>
+
+                    <!-- ★ 위에서 내려찍는 거대 황금 대장장이 망치 (Overhead Blacksmith Hammer) ★ -->
+                    <div id="overhead-hammer" class="absolute top-6 left-1/2 -translate-x-1/2 z-30 pointer-events-none opacity-0">
+                        <svg class="w-32 h-32 sm:w-48 sm:h-48 drop-shadow-[0_12px_25px_rgba(245,158,11,0.85)]" viewBox="0 0 200 200" fill="none">
+                            <defs>
+                                <linearGradient id="hammerHeadGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#fef08a"/>
+                                    <stop offset="45%" stop-color="#f59e0b"/>
+                                    <stop offset="100%" stop-color="#78350f"/>
+                                </linearGradient>
+                                <linearGradient id="hammerHandleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#451a03"/>
+                                    <stop offset="50%" stop-color="#92400e"/>
+                                    <stop offset="100%" stop-color="#451a03"/>
+                                </linearGradient>
+                            </defs>
+                            <!-- 망치 자루 -->
+                            <rect x="20" y="92" width="120" height="16" rx="6" fill="url(#hammerHandleGrad)" stroke="#fbbf24" stroke-width="1.5"/>
+                            <circle cx="22" cy="100" r="10" fill="#f59e0b" stroke="#fef08a" stroke-width="1.5"/>
+                            <!-- 거대 망치 헤드 -->
+                            <rect x="115" y="42" width="54" height="116" rx="10" fill="url(#hammerHeadGrad)" stroke="#ffffff" stroke-width="2"/>
+                            <!-- 망치 타격면 (상/하단) -->
+                            <rect x="110" y="34" width="64" height="14" rx="4" fill="#fde047" stroke="#ffffff" stroke-width="1.5"/>
+                            <rect x="110" y="152" width="64" height="14" rx="4" fill="#fde047" stroke="#ffffff" stroke-width="1.5"/>
+                            <!-- 망치 중앙 룬 각인 -->
+                            <polygon points="142,82 154,100 142,118 130,100" fill="#ef4444" stroke="#fef08a" stroke-width="2"/>
+                        </svg>
+                    </div>
+
+                    <!-- 동적 SVG 검 렌더링 컨테이너 -->
+                    <div id="sword-visual-wrapper" class="relative z-20 animate-sword-float transition-transform duration-200 flex items-center justify-center">
+                        <svg id="sword-svg" class="w-44 h-44 lg:w-[17rem] lg:h-[17rem] sword-diagonal glow-0 transition-all duration-500 overflow-visible" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        </svg>
+                    </div>
+
+                    <!-- 대장간 용암 모루 (하단) -->
+                    <div class="absolute bottom-0 w-44 sm:w-56 h-9 sm:h-11 bg-gradient-to-t from-[#06070a] via-[#191e2c] to-[#2c3349] rounded-t-[2.2rem] border-t-2 border-amber-400/50 flex flex-col items-center justify-center shadow-[0_-8px_25px_rgba(245,158,11,0.22)]">
+                        <div class="w-24 sm:w-32 h-1 bg-gradient-to-r from-transparent via-amber-400 to-transparent rounded-full opacity-80"></div>
+                        <span class="text-[8px] sm:text-[9px] font-cinzel text-amber-300/70 tracking-[0.25em] mt-0.5">ROYAL ANVIL</span>
+                    </div>
+                </div>
+
+                <!-- 확률 정보 대시보드 -->
+                <div id="prob-box" class="bg-[#0b0d14] border border-[#24293b] rounded-xl p-3.5 mb-4 space-y-3">
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs text-slate-400 mb-1.5 font-bold">
+                            <span id="ui-prob-title">기본 강화 확률</span>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span id="ui-luck-status" class="text-emerald-400 hidden animate-pulse">🧪 행운 +5% 적용 중</span>
+                                <span id="ui-protect-status" class="text-cyan-400 hidden animate-pulse">🛡️ 파괴 방지 활성화됨</span>
+                            </div>
+                        </div>
+                        
+                        <div class="bar-wrap w-full h-3 bg-[#151924] rounded-full overflow-hidden flex mb-2.5 p-0.5 border border-[#2a3044]">
+                            <div id="bar-success" class="bg-emerald-500 h-full rounded-l-full transition-all duration-300" style="width: 100%"></div>
+                            <div id="bar-keep" class="bg-slate-500 h-full transition-all duration-300" style="width: 0%"></div>
+                            <div id="bar-downgrade" class="bg-amber-500 h-full transition-all duration-300" style="width: 0%"></div>
+                            <div id="bar-destroy" class="bg-rose-600 h-full rounded-r-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+
+                        <div class="grid grid-cols-4 gap-2 text-center">
+                            <div class="prob-cell bg-[#131622] p-1.5 rounded-lg border border-emerald-500/25">
+                                <div class="text-[10px] text-emerald-400 font-bold">성공</div>
+                                <div id="prob-success" class="text-xs sm:text-sm font-black text-white">100%</div>
+                            </div>
+                            <div class="prob-cell bg-[#131622] p-1.5 rounded-lg border border-slate-500/25">
+                                <div class="text-[10px] text-slate-400 font-bold">유지</div>
+                                <div id="prob-keep" class="text-xs sm:text-sm font-black text-slate-300">0%</div>
+                            </div>
+                            <div class="prob-cell bg-[#131622] p-1.5 rounded-lg border border-amber-500/25">
+                                <div class="text-[10px] text-amber-400 font-bold">하락</div>
+                                <div id="prob-downgrade" class="text-xs sm:text-sm font-black text-amber-300">0%</div>
+                            </div>
+                            <div class="prob-cell bg-[#131622] p-1.5 rounded-lg border border-rose-500/25">
+                                <div class="text-[10px] text-rose-400 font-bold">파괴</div>
+                                <div id="prob-destroy" class="text-xs sm:text-sm font-black text-rose-400">0%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 특수 크리티컬 대성공 확률 배너 -->
+                    <div id="jump-box" class="pt-2.5 border-t border-[#1e2230] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <span class="text-slate-400 font-bold">✨ 성공 시 특수 도약:</span>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="px-2 py-0.5 rounded-md bg-cyan-950/60 border border-cyan-500/30 text-cyan-300 font-bold">⚡+2강 (6%)</span>
+                            <span class="px-2 py-0.5 rounded-md bg-fuchsia-950/60 border border-fuchsia-500/30 text-fuchsia-300 font-bold">🔥+5강 (2.4%)</span>
+                            <span class="px-2 py-0.5 rounded-md bg-amber-950/60 border border-amber-400/40 text-amber-300 font-bold">👑+10강 (0.6%)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 옵션 토글 & 메인 액션 버튼 그룹 -->
+                <div id="forge-actions" class="action-dock space-y-3">
+                    <div id="opt-box" class="flex flex-wrap items-center justify-between gap-2 bg-[#161a26] px-3.5 py-2.5 rounded-xl border border-[#2a3044]">
+                        <div class="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-x-4 gap-y-2.5 w-full sm:w-auto">
+                            <label class="flex items-center gap-2 cursor-pointer text-xs sm:text-sm font-bold text-slate-200 w-full sm:w-auto py-1 sm:py-0 border-b sm:border-0 border-[#2a3044]">
+                                <input type="checkbox" id="chk-protect" onchange="updateUI()" class="w-5 h-5 sm:w-4 sm:h-4 rounded accent-cyan-500 cursor-pointer">
+                                <span>🛡️ 방지권 사용</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer text-xs sm:text-sm font-bold text-slate-200 w-full sm:w-auto">
+                                <input type="checkbox" id="chk-luck" onchange="updateUI()" class="w-5 h-5 sm:w-4 sm:h-4 rounded accent-emerald-500 cursor-pointer">
+                                <span>🧪 물약 사용 (+5%)</span>
+                            </label>
+                        </div>
+                        <span class="hidden lg:inline text-[11px] text-slate-400 font-medium">단축키: <kbd class="px-1.5 py-0.5 bg-[#0b0d14] border border-[#2f364f] rounded text-amber-300">Space</kbd> 강화</span>
+                    </div>
+
+                    <!-- 메인 강화 버튼 -->
+                    <button id="btn-enhance" onclick="enhanceSword()" class="w-full py-4 sm:py-4 px-5 rounded-2xl font-black text-lg sm:text-lg tracking-wide text-slate-950 bg-gradient-to-r from-amber-300 via-amber-400 to-orange-500 hover:from-amber-200 hover:to-orange-400 shadow-[0_0_25px_rgba(245,158,11,0.45)] border border-amber-200/80 transition active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <span>🔨</span>
+                        <span id="btn-enhance-text">강화하기 (200 G)</span>
+                    </button>
+
+                    <!-- 보조 액션 버튼 (판매 / 창고 보관 / 새 검 받기) -->
+                    <div id="forge-sub" class="grid grid-cols-3 gap-1.5 sm:gap-2.5">
+                        <button id="btn-sell" onclick="sellCurrentSword()" class="py-3 sm:py-2.5 px-1 sm:px-3 rounded-xl font-bold text-[11px] sm:text-sm bg-[#1a1f2e] hover:bg-amber-600/25 border border-amber-500/35 text-amber-300 transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
+                            💰 판매하기
+                        </button>
+                        <button id="btn-store" onclick="storeCurrentSword()" class="py-3 sm:py-2.5 px-1 sm:px-3 rounded-xl font-bold text-[11px] sm:text-sm bg-[#1a1f2e] hover:bg-indigo-600/25 border border-indigo-500/35 text-indigo-300 transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
+                            🏛️ 창고보관
+                        </button>
+                        <button id="btn-new-sword" onclick="getNewSword()" class="py-3 sm:py-2.5 px-1 sm:px-3 rounded-xl font-bold text-[11px] sm:text-sm bg-[#1a1f2e] hover:bg-emerald-600/25 border border-emerald-500/35 text-emerald-300 transition active:scale-95">
+                            ⚔️ 새검받기
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 우측: 강화 로그 & 빠른 상점 & 가이드 (5컬럼) -->
+            <aside class="lg:col-span-5 flex flex-col gap-5">
+                <!-- 최근 강화 로그 -->
+                <div class="grand-panel rounded-2xl p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-serif-kr text-base font-black text-amber-300 flex items-center gap-2">
+                            <span>📜</span> 최근 강화 기록
+                        </h3>
+                        <button onclick="clearLogs()" class="text-[11px] text-slate-400 hover:text-slate-200 transition">비우기</button>
+                    </div>
+                    <div id="forge-log" class="h-64 overflow-y-auto space-y-1.5 pr-1 text-xs">
+                        <div class="text-slate-500 text-center py-8">아직 강화 기록이 없습니다.</div>
+                    </div>
+                </div>
+
+                <!-- 빠른 상점 -->
+                <div class="grand-panel rounded-2xl p-4 sm:p-5">
+                    <h3 class="font-serif-kr text-base font-black text-amber-300 flex items-center gap-2 mb-3">
+                        <span>🏪</span> 대장간 빠른 상점
+                    </h3>
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between bg-[#0d1018] border border-cyan-500/30 rounded-xl p-3">
+                            <div>
+                                <div class="text-sm font-black text-cyan-300">🛡️ 파괴 방지권</div>
+                                <div class="text-[11px] text-slate-400">파괴 시 검을 1회 보호 (개당 5,000 G)</div>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="buyProtection(1)" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/40 text-cyan-200 text-xs font-bold transition active:scale-95">1개</button>
+                                <button onclick="buyProtection(5)" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/30 hover:bg-cyan-500/50 border border-cyan-400/60 text-cyan-100 text-xs font-bold transition active:scale-95">5개</button>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between bg-[#0d1018] border border-emerald-500/30 rounded-xl p-3">
+                            <div>
+                                <div class="text-sm font-black text-emerald-300">🧪 행운의 물약</div>
+                                <div class="text-[11px] text-slate-400">강화 성공 확률 +5% (개당 8,000 G)</div>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="buyLuckPotion(1)" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-200 text-xs font-bold transition active:scale-95">1개</button>
+                                <button onclick="buyLuckPotion(5)" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/30 hover:bg-emerald-500/50 border border-emerald-400/60 text-emerald-100 text-xs font-bold transition active:scale-95">5개</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 간단한 게임 가이드 -->
+                <div class="grand-panel rounded-2xl p-4 sm:p-5">
+                    <h3 class="font-serif-kr text-base font-black text-amber-300 flex items-center gap-2 mb-2.5">
+                        <span>💡</span> 대장장이 가이드
+                    </h3>
+                    <ul class="text-xs text-slate-300 space-y-1.5 leading-relaxed">
+                        <li class="hidden lg:list-item">• <span class="text-amber-300 font-bold">Space 키</span>를 눌러 빠르게 강화할 수 있습니다.</li>
+                        <li>• <span class="text-cyan-300 font-bold">+10강 이상</span>부터 파괴 확률이 생기므로 방지권 사용을 권장합니다.</li>
+                        <li>• 강화한 검을 <span class="text-indigo-300 font-bold">보관 창고(최대 16칸)</span>에 저장하고 교체할 수 있습니다.</li>
+                        <li>• <span class="text-rose-300 font-bold">심연의 동굴</span>에서 현재 장착한 검으로 몬스터를 처치해 골드를 모으세요!</li>
+                    </ul>
+                </div>
+            </aside>
+        </div>
+
+        <!-- [TAB 2] 검 보관 창고 (WAREHOUSE VIEW) -->
+        <div id="view-warehouse" class="hidden">
+            <div class="grand-panel rounded-2xl p-3 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div>
+                        <h2 class="font-serif-kr text-xl sm:text-2xl font-black text-amber-300 flex items-center gap-2">
+                            <span>🏛️</span> 왕실 검 보관 창고
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-1">보관한 검을 현재 대장간 검과 교체하거나 판매하여 골드를 확보할 수 있습니다.</p>
+                    </div>
+                    <div class="bg-[#0d1018] border border-amber-500/35 px-4 py-2 rounded-xl text-sm font-black text-amber-300">
+                        보관 슬롯: <span id="warehouse-count-text">0</span> / 16
+                    </div>
+                </div>
+
+                <div id="warehouse-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+                    <!-- JS 동적 렌더링 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- [TAB 3] 심연의 동굴 (ABYSSAL CAVE VIEW) -->
+        <div id="view-cave" class="hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <!-- 좌측 전투 스테이지 (8컬럼) -->
+                <section id="cave-panel" class="play-panel lg:col-span-8 grand-panel rounded-2xl p-5 sm:p-6">
+                    <!-- 웨이브 헤더 및 층수 이동 -->
+                    <div id="cave-head" class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-2.5">
+                            <span id="cave-wave-badge" class="px-3 py-1 rounded-full bg-rose-500/20 border border-rose-500/50 text-rose-300 text-xs font-black">
+                                웨이브 Lv.1
+                            </span>
+                            <span id="cave-boss-badge" class="hidden px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-300 text-xs font-black animate-pulse">
+                                👑 BOSS
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="btn-prev-wave" onclick="changeWave(-1)" class="px-3 py-1.5 rounded-lg bg-[#161a27] hover:bg-[#23293d] border border-[#2f364f] text-xs font-bold text-slate-200 transition active:scale-95 disabled:opacity-40">
+                                ◀ 이전
+                            </button>
+                            <span class="text-xs text-slate-400">최고: <strong id="cave-max-wave" class="text-amber-300">Lv.1</strong></span>
+                            <button id="btn-next-wave" onclick="changeWave(1)" class="px-3 py-1.5 rounded-lg bg-[#161a27] hover:bg-[#23293d] border border-[#2f364f] text-xs font-bold text-slate-200 transition active:scale-95 disabled:opacity-40">
+                                다음 ▶
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 몬스터 이름 & HP 바 -->
+                    <div id="cave-hp" class="mb-4">
+                        <div class="flex items-center justify-between text-sm font-black mb-1.5">
+                            <span id="monster-name" class="text-rose-200">심연의 슬라임</span>
+                            <span id="monster-hp-text" class="text-xs text-slate-300">120 / 120 HP</span>
+                        </div>
+                        <div class="w-full h-4 bg-[#0b0d14] rounded-full overflow-hidden border border-[#2a3044] p-0.5">
+                            <div id="monster-hp-bar" class="h-full rounded-full bg-gradient-to-r from-rose-600 via-red-500 to-orange-400 transition-all duration-200" style="width: 100%"></div>
+                        </div>
+                    </div>
+
+                    <!-- 전투 아레나 -->
+                    <div id="cave-arena" class="relative h-48 sm:h-72 rounded-2xl bg-[radial-gradient(ellipse_at_center,#1e1424_0%,#0c0912_70%,#060509_100%)] border border-rose-500/25 overflow-hidden flex items-center justify-between px-5 sm:px-16 mb-4 sm:mb-5">
+                        <!-- 데미지 팝업 레이어 -->
+                        <div id="damage-layer" class="absolute inset-0 pointer-events-none z-30"></div>
+
+                        <!-- 영웅 검 (좌측) -->
+                        <div class="relative flex flex-col items-center">
+                            <div id="hero-sword-wrapper" class="transition-transform origin-bottom-left">
+                                <svg id="cave-hero-sword-svg" class="w-20 h-20 sm:w-36 sm:h-36 sword-diagonal glow-0 overflow-visible" viewBox="0 0 240 240" fill="none"></svg>
+                            </div>
+                            <div class="mt-1 px-2 py-0.5 rounded-full bg-[#0b0d14]/80 border border-amber-500/30 text-[9px] sm:text-[11px] font-bold text-amber-200 max-w-[80px] sm:max-w-none truncate" id="cave-equipped-name">
+                                +0 녹슨 숏소드
+                            </div>
+                        </div>
+
+                        <!-- 중앙 VS 표시 -->
+                        <div class="flex flex-col items-center opacity-30">
+                            <span class="font-cinzel text-lg sm:text-2xl font-black text-rose-400">VS</span>
+                        </div>
+
+                        <!-- 몬스터 (우측) -->
+                        <div class="relative flex flex-col items-center">
+                            <div id="monster-wrapper" class="animate-monster-idle cursor-pointer" onclick="attackMonster()">
+                                <svg id="monster-svg" class="w-24 h-24 sm:w-44 sm:h-44" viewBox="0 0 200 200" fill="none"></svg>
+                            </div>
+                            <div class="w-16 sm:w-24 h-2 sm:h-3 rounded-full bg-black/70 blur-sm animate-monster-shadow -mt-1 sm:-mt-2"></div>
+                        </div>
+                    </div>
+
+                    <!-- 전투 컨트롤 버튼 -->
+                    <div id="cave-actions" class="action-dock grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
+                        <button id="btn-attack" onclick="attackMonster()" class="py-3.5 sm:py-4 px-4 sm:px-5 rounded-2xl font-black text-base sm:text-lg text-white bg-gradient-to-r from-rose-600 via-red-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 border border-rose-300/60 shadow-[0_0_25px_rgba(225,29,72,0.45)] transition active:scale-[0.97] flex items-center justify-center gap-2">
+                            <span>⚔️</span> <span class="leading-tight">공격하기 <span class="text-xs sm:text-sm opacity-90 inline-block">(<span id="cave-atk-power">10</span>)</span></span>
+                        </button>
+                        <button id="btn-auto-battle" onclick="toggleAutoBattle()" class="py-3.5 sm:py-4 px-4 sm:px-5 rounded-2xl font-black text-base sm:text-lg text-slate-200 bg-[#1a1f2e] hover:bg-[#252c42] border border-[#323a54] transition active:scale-[0.97] flex items-center justify-center gap-2">
+                            <span id="auto-battle-icon">▶️</span>
+                            <span id="auto-battle-text">자동 전투 켜기</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- 우측 전투 정보 & 보상 패널 (4컬럼) -->
+                <aside class="lg:col-span-4 flex flex-col gap-5">
+                    <div class="grand-panel rounded-2xl p-4 sm:p-5">
+                        <h3 class="font-serif-kr text-base font-black text-rose-300 flex items-center gap-2 mb-3">
+                            <span>⚔️</span> 현재 전투 정보
+                        </h3>
+                        <div class="space-y-2.5 text-sm">
+                            <div class="flex justify-between gap-3 bg-[#0d1018] p-3 rounded-xl border border-[#24293b]">
+                                <span class="text-slate-400">장착 무기 공격력</span>
+                                <span id="cave-stat-atk" class="font-black text-rose-400">10</span>
+                            </div>
+                            <div class="flex justify-between gap-3 bg-[#0d1018] p-3 rounded-xl border border-[#24293b]">
+                                <span class="text-slate-400">처치 보상 골드</span>
+                                <span id="cave-stat-reward" class="font-black text-amber-300">250 G</span>
+                            </div>
+                            <div class="flex justify-between gap-3 bg-[#0d1018] p-3 rounded-xl border border-[#24293b]">
+                                <span class="text-slate-400">총 처치한 몬스터</span>
+                                <span id="cave-stat-kills" class="font-black text-emerald-300">0 마리</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grand-panel rounded-2xl p-4 sm:p-5">
+                        <h3 class="font-serif-kr text-base font-black text-amber-300 flex items-center gap-2 mb-2.5">
+                            <span>🔥</span> 심연의 동굴 팁
+                        </h3>
+                        <ul class="text-xs text-slate-300 space-y-1.5 leading-relaxed">
+                            <li>• 매 <span class="text-amber-300 font-bold">5의 배수 층</span>에는 강력한 보스가 등장하며, 처치 시 <span class="text-amber-300 font-bold">3배 골드</span>를 획득합니다!</li>
+                            <li>• 몬스터를 직접 누르거나 공격하기 버튼을 누르면 즉시 타격합니다.</li>
+                            <li>• <span class="text-emerald-300 font-bold">자동 전투</span>를 켜두면 0.65초마다 자동으로 공격합니다.</li>
+                        </ul>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==========================================================================
+         하단 푸터
+         ========================================================================== -->
+    <footer class="relative z-10 text-center py-4 text-[11px] text-slate-500 border-t border-[#181c29] bg-[#07080c]/90">
+        FORGE OF GODS &bull; ABYSSAL CAVE &mdash; 데이터는 브라우저에 자동 저장됩니다.
+    </footer>
+
+    <!-- ==========================================================================
+         모달: 검 도감 (modal-codex)
+         ========================================================================== -->
+    <div id="modal-codex" onclick="if (event.target === this) closeModal('modal-codex')" class="modal-shell fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="grand-panel rounded-2xl max-w-4xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="shrink-0 flex items-center justify-between p-4 sm:p-5 border-b border-[#252b3d]">
+                <div>
+                    <h2 class="font-serif-kr text-xl font-black text-amber-300">📖 전설의 검 도감</h2>
+                    <p id="codex-progress" class="text-xs text-slate-400 mt-0.5">발견: 1 / 51 (2.0%)</p>
+                </div>
+                <button onclick="closeModal('modal-codex')" class="px-3 min-h-[44px] rounded-xl bg-[#181c29] hover:bg-[#242a3d] text-slate-300 text-sm font-bold">✕ 닫기</button>
+            </div>
+            <div id="codex-grid" class="modal-body p-3 sm:p-5 overflow-y-auto grid grid-cols-3 md:grid-cols-4 gap-2 sm:gap-3">
+                <!-- JS 동적 렌더링 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         모달: 통계 (modal-stats)
+         ========================================================================== -->
+    <div id="modal-stats" onclick="if (event.target === this) closeModal('modal-stats')" class="modal-shell fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="grand-panel rounded-2xl max-w-lg w-full flex flex-col overflow-hidden">
+            <div class="shrink-0 flex items-center justify-between p-4 sm:p-5 border-b border-[#252b3d]">
+                <h2 class="font-serif-kr text-xl font-black text-amber-300">📊 대장간 & 전투 통계</h2>
+                <button onclick="closeModal('modal-stats')" class="px-3 min-h-[44px] rounded-xl bg-[#181c29] hover:bg-[#242a3d] text-slate-300 text-sm font-bold">✕ 닫기</button>
+            </div>
+            <div class="modal-body p-4 sm:p-5 space-y-2.5 text-sm overflow-y-auto">
+                <div class="flex justify-between gap-3 bg-[#0d1018] p-3 rounded-xl border border-[#24293b]">
+                    <span class="text-slate-400">총 강화 시도</span>
+                    <span id="stat-attempts" class="font-black text-white">0 회</span>
+                </div>
+                <div class="flex justify-between gap-3 bg-[#0d1018] p-3 rounded-xl border border-[#24293b]">
+                    <span class="text-slate-400">성공 / 유지 / 하락 / 파괴</span>
+                    <span id="stat-breakdown" class="font-black text-slate-200">0 / 0 / 0 / 0</span>
+                </div>
+                <div class="flex justify-between gap-3 bg-[#0d1018] p-3 rounded-xl border border-[#24293b]">
+                    <span class="text-slate-400">특수 도약 대성공 (+2/+5/+10)</span>
+                    <span id="stat-jumps" class="font-black text-fuchsia-300">0 회</span>
+                </div>
+                <div class="flex justify-between gap-3 bg-[#0d1018] p-3 rounded-xl border border-[#24293b]">
+                    <span class="text-slate-400">역대 최고 달성 강화 수치</span>
+                    <span id="stat-max-level" class="font-black text-amber-300">+0</span>
+                </div>
+                <div class="flex justify-between gap-3 bg-[#0d1018] p-3 rounded-xl border border-[#24293b]">
+                    <span class="text-slate-400">누적 획득 골드</span>
+                    <span id="stat-total-gold" class="font-black text-amber-300">0 G</span>
+                </div>
+                <div class="flex justify-between gap-3 bg-[#0d1018] p-3 rounded-xl border border-[#24293b]">
+                    <span class="text-slate-400">총 처치 몬스터 수</span>
+                    <span id="stat-kills" class="font-black text-rose-300">0 마리</span>
+                </div>
+
+                <div class="pt-4 border-t border-[#252b3d] flex justify-end">
+                    <button onclick="resetAllData()" class="px-4 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-500/40 text-rose-300 text-xs font-bold transition active:scale-95">
+                        🗑️ 진행 데이터 초기화
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 되돌릴 수 없는 행동 확인 창 -->
+    <div id="modal-confirm" onclick="if (event.target === this) closeModal('modal-confirm')" class="modal-shell fixed inset-0 z-[60] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="grand-panel rounded-2xl max-w-sm w-full p-5 text-center">
+            <h2 id="confirm-title" class="font-serif-kr text-lg font-black text-amber-300"></h2>
+            <p id="confirm-text" class="text-sm text-slate-300 mt-2 leading-relaxed"></p>
+            <div class="grid grid-cols-2 gap-2.5 mt-5">
+                <button onclick="closeModal('modal-confirm')" class="min-h-[48px] rounded-xl bg-[#1a1f2e] border border-[#323a54] text-slate-200 font-bold">취소</button>
+                <button id="confirm-yes" class="min-h-[48px] rounded-xl bg-rose-600 border border-rose-300/60 text-white font-black"></button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. 검 데이터 정의 (+0 ~ +50, 총 51종 — 무기 종류 진화 & 한국 전통 명검 피날레)
+           ========================================================================== */
+        const SWORD_DATA = [
+            // +0 ~ +4: 단검 / 숏소드
+            { lv: 0,  name: "녹슨 숏소드",                    tier: "일반 등급",   weaponType: "단검",       color: "#94a3b8", c2: "#475569", gem: "#64748b", glow: "glow-0",          style: "dagger",     atk: 10,         sell: 0,           cost: 200,      s: 100, k: 0,  d: 0,  b: 0  },
+            { lv: 1,  name: "수련용 단검",                    tier: "일반 등급",   weaponType: "단검",       color: "#cbd5e1", c2: "#64748b", gem: "#94a3b8", glow: "glow-0",          style: "dagger",     atk: 18,         sell: 250,         cost: 350,      s: 95,  k: 5,  d: 0,  b: 0  },
+            { lv: 2,  name: "청동 글라디우스",                tier: "일반 등급",   weaponType: "단검",       color: "#d97706", c2: "#78350f", gem: "#fbbf24", glow: "glow-0",          style: "dagger",     atk: 30,         sell: 500,         cost: 550,      s: 92,  k: 8,  d: 0,  b: 0  },
+            { lv: 3,  name: "강철 더크",                      tier: "일반 등급",   weaponType: "단검",       color: "#e2e8f0", c2: "#475569", gem: "#38bdf8", glow: "glow-0",          style: "dagger",     atk: 48,         sell: 900,         cost: 800,      s: 88,  k: 12, d: 0,  b: 0  },
+            { lv: 4,  name: "은빛 스틸레토",                  tier: "일반 등급",   weaponType: "단검",       color: "#f1f5f9", c2: "#64748b", gem: "#22d3ee", glow: "glow-0",          style: "dagger",     atk: 72,         sell: 1500,        cost: 1200,     s: 84,  k: 12, d: 4,  b: 0  },
+            // +5 ~ +9: 브로드소드 / 롱소드
+            { lv: 5,  name: "강철 브로드소드",                tier: "일반 등급",   weaponType: "브로드소드", color: "#cbd5e1", c2: "#334155", gem: "#34d399", glow: "glow-1",          style: "broadsword", atk: 108,        sell: 2400,        cost: 1800,     s: 80,  k: 14, d: 6,  b: 0  },
+            { lv: 6,  name: "기사단의 롱소드",                tier: "희귀 등급",   weaponType: "브로드소드", color: "#60a5fa", c2: "#1e3a8a", gem: "#bfdbfe", glow: "glow-2",          style: "broadsword", atk: 160,        sell: 3800,        cost: 2600,     s: 74,  k: 16, d: 10, b: 0  },
+            { lv: 7,  name: "백은의 아밍소드",                tier: "희귀 등급",   weaponType: "브로드소드", color: "#e2e8f0", c2: "#0369a1", gem: "#38bdf8", glow: "glow-2",          style: "broadsword", atk: 230,        sell: 5800,        cost: 3800,     s: 70,  k: 18, d: 12, b: 0  },
+            { lv: 8,  name: "심해의 사파이어 장검",           tier: "희귀 등급",   weaponType: "브로드소드", color: "#38bdf8", c2: "#0c4a6e", gem: "#7dd3fc", glow: "glow-2",          style: "broadsword", atk: 325,        sell: 8800,        cost: 5500,     s: 65,  k: 20, d: 15, b: 0  },
+            { lv: 9,  name: "왕실 근위대의 롱소드",           tier: "희귀 등급",   weaponType: "브로드소드", color: "#fde047", c2: "#0f766e", gem: "#5eead4", glow: "glow-2",          style: "broadsword", atk: 455,        sell: 13500,       cost: 7800,     s: 60,  k: 22, d: 18, b: 0  },
+            // +10 ~ +14: 시미터 / 세이버
+            { lv: 10, name: "청동 사막의 시미터",             tier: "희귀 등급",   weaponType: "시미터",     color: "#10b981", c2: "#064e3b", gem: "#6ee7b7", glow: "glow-1",          style: "scimitar",   atk: 630,        sell: 22000,       cost: 11000,    s: 55,  k: 23, d: 17, b: 5  },
+            { lv: 11, name: "터콰이즈 세이버",                tier: "영웅 등급",   weaponType: "시미터",     color: "#2dd4bf", c2: "#0f766e", gem: "#99f6e4", glow: "glow-2",          style: "scimitar",   atk: 870,        sell: 34000,       cost: 15000,    s: 50,  k: 24, d: 18, b: 8  },
+            { lv: 12, name: "초승달 비취 곡도",               tier: "영웅 등급",   weaponType: "시미터",     color: "#34d399", c2: "#065f46", gem: "#fde047", glow: "glow-1",          style: "scimitar",   atk: 1200,       sell: 52000,       cost: 21000,    s: 46,  k: 24, d: 20, b: 10 },
+            { lv: 13, name: "청록 바람의 샴시르",             tier: "영웅 등급",   weaponType: "시미터",     color: "#22d3ee", c2: "#155e75", gem: "#a5f3fc", glow: "glow-2",          style: "scimitar",   atk: 1650,       sell: 78000,       cost: 28000,    s: 43,  k: 24, d: 21, b: 12 },
+            { lv: 14, name: "에메랄드 폭풍의 세이버",         tier: "영웅 등급",   weaponType: "시미터",     color: "#6ee7b7", c2: "#047857", gem: "#facc15", glow: "glow-genesis",    style: "scimitar",   atk: 2250,       sell: 115000,      cost: 37000,    s: 40,  k: 23, d: 22, b: 15 },
+            // +15 ~ +19: 레이피어
+            { lv: 15, name: "백은의 결투 레이피어",           tier: "영웅 등급",   weaponType: "레이피어",   color: "#e2e8f0", c2: "#581c87", gem: "#c084fc", glow: "glow-3",          style: "rapier",     atk: 3100,       sell: 175000,      cost: 48000,    s: 38,  k: 22, d: 22, b: 18 },
+            { lv: 16, name: "자수정 가시의 레이피어",         tier: "전설 등급",   weaponType: "레이피어",   color: "#c084fc", c2: "#4c1d95", gem: "#f472b6", glow: "glow-3",          style: "rapier",     atk: 4300,       sell: 260000,      cost: 62000,    s: 35,  k: 22, d: 23, b: 20 },
+            { lv: 17, name: "월광의 실버 에페",               tier: "전설 등급",   weaponType: "레이피어",   color: "#f8fafc", c2: "#6366f1", gem: "#38bdf8", glow: "glow-eternity",   style: "rapier",     atk: 5900,       sell: 390000,      cost: 80000,    s: 33,  k: 21, d: 24, b: 22 },
+            { lv: 18, name: "네온 바이올렛 세검",             tier: "전설 등급",   weaponType: "레이피어",   color: "#d946ef", c2: "#701a75", gem: "#f5d0fe", glow: "glow-3",          style: "rapier",     atk: 8100,       sell: 580000,      cost: 105000,   s: 31,  k: 20, d: 24, b: 25 },
+            { lv: 19, name: "귀족의 황혼 레이피어",           tier: "전설 등급",   weaponType: "레이피어",   color: "#e879f9", c2: "#312e81", gem: "#fde047", glow: "glow-6",          style: "rapier",     atk: 11200,      sell: 860000,      cost: 135000,   s: 29,  k: 20, d: 24, b: 27 },
+            // +20 ~ +24: 클레이모어 / 대검
+            { lv: 20, name: "진홍의 클레이모어",              tier: "전설 등급",   weaponType: "클레이모어", color: "#ef4444", c2: "#7f1d1d", gem: "#fde047", glow: "glow-5",          style: "claymore",   atk: 15500,      sell: 1300000,     cost: 175000,   s: 27,  k: 20, d: 23, b: 30 },
+            { lv: 21, name: "태양빛 황금 대검",               tier: "신화 등급",   weaponType: "클레이모어", color: "#fbbf24", c2: "#9a3412", gem: "#fef08a", glow: "glow-4",          style: "claymore",   atk: 21500,      sell: 1950000,     cost: 220000,   s: 25,  k: 20, d: 25, b: 30 },
+            { lv: 22, name: "용암 파괴자 대검",               tier: "신화 등급",   weaponType: "클레이모어", color: "#f97316", c2: "#450a0a", gem: "#fde047", glow: "glow-5",          style: "claymore",   atk: 29800,      sell: 2900000,     cost: 280000,   s: 24,  k: 19, d: 25, b: 32 },
+            { lv: 23, name: "심연의 루비 그레이트소드",       tier: "신화 등급",   weaponType: "클레이모어", color: "#f43f5e", c2: "#881337", gem: "#fda4af", glow: "glow-apocalypse", style: "claymore",   atk: 41000,      sell: 4300000,     cost: 350000,   s: 22,  k: 19, d: 25, b: 34 },
+            { lv: 24, name: "패왕의 흑요석 대검",             tier: "신화 등급",   weaponType: "클레이모어", color: "#fb7185", c2: "#18181b", gem: "#f59e0b", glow: "glow-chaos",      style: "claymore",   atk: 56500,      sell: 6400000,     cost: 440000,   s: 21,  k: 18, d: 25, b: 36 },
+            // +25 ~ +29: 태도 / 곡선 장도
+            { lv: 25, name: "청강의 태도",                    tier: "신화 등급",   weaponType: "태도",       color: "#7dd3fc", c2: "#0c4a6e", gem: "#f43f5e", glow: "glow-2",          style: "tachi",      atk: 78000,      sell: 9500000,     cost: 550000,   s: 20,  k: 18, d: 24, b: 38 },
+            { lv: 26, name: "서리 물결의 장도",               tier: "초월 등급",   weaponType: "태도",       color: "#93c5fd", c2: "#1e3a8a", gem: "#e0f2fe", glow: "glow-eternity",   style: "tachi",      atk: 108000,     sell: 14000000,    cost: 690000,   s: 19,  k: 18, d: 24, b: 39 },
+            { lv: 27, name: "홍련의 화염 태도",               tier: "초월 등급",   weaponType: "태도",       color: "#fb7185", c2: "#9f1239", gem: "#fde047", glow: "glow-apocalypse", style: "tachi",      atk: 150000,     sell: 21000000,    cost: 860000,   s: 18,  k: 17, d: 25, b: 40 },
+            { lv: 28, name: "비취 안개의 명도",               tier: "초월 등급",   weaponType: "태도",       color: "#5eead4", c2: "#0f766e", gem: "#c084fc", glow: "glow-genesis",    style: "tachi",      atk: 208000,     sell: 31000000,    cost: 1080000,  s: 17,  k: 17, d: 24, b: 42 },
+            { lv: 29, name: "뇌신의 자전 장도",               tier: "초월 등급",   weaponType: "태도",       color: "#c4b5fd", c2: "#4c1d95", gem: "#fde047", glow: "glow-3",          style: "tachi",      atk: 288000,     sell: 46000000,    cost: 1350000,  s: 16,  k: 16, d: 25, b: 43 },
+            // +30 ~ +34: 성검 / 날개형 대검
+            { lv: 30, name: "천상의 엑스칼리버",              tier: "초월 등급",   weaponType: "성검",       color: "#fde047", c2: "#b45309", gem: "#38bdf8", glow: "glow-absolute",   style: "holysword",  atk: 400000,     sell: 70000000,    cost: 1700000,  s: 15,  k: 16, d: 24, b: 45 },
+            { lv: 31, name: "백광의 세라핌 성검",             tier: "불멸 등급",   weaponType: "성검",       color: "#f8fafc", c2: "#6366f1", gem: "#fde047", glow: "glow-eternity",   style: "holysword",  atk: 555000,     sell: 105000000,   cost: 2150000,  s: 14,  k: 16, d: 24, b: 46 },
+            { lv: 32, name: "타락천사의 마검",                tier: "불멸 등급",   weaponType: "성검",       color: "#f43f5e", c2: "#1e1b4b", gem: "#e879f9", glow: "glow-apocalypse", style: "holysword",  atk: 770000,     sell: 160000000,   cost: 2700000,  s: 13,  k: 16, d: 24, b: 47 },
+            { lv: 33, name: "프리즘 발키리 블레이드",         tier: "불멸 등급",   weaponType: "성검",       color: "#ec4899", c2: "#3b82f6", gem: "#fef08a", glow: "glow-6",          style: "holysword",  atk: 1070000,    sell: 240000000,   cost: 3400000,  s: 12,  k: 15, d: 25, b: 48 },
+            { lv: 34, name: "절대자의 영광 성검",             tier: "불멸 등급",   weaponType: "성검",       color: "#facc15", c2: "#78350f", gem: "#ffffff", glow: "glow-absolute",   style: "holysword",  atk: 1480000,    sell: 360000000,   cost: 4300000,  s: 11,  k: 15, d: 24, b: 50 },
+            // +35 ~ +39: 차원 플로팅 검 / 성좌검
+            { lv: 35, name: "성간 붕괴의 성좌검",             tier: "불멸 등급",   weaponType: "차원검",     color: "#38bdf8", c2: "#1e1b4b", gem: "#f472b6", glow: "glow-cosmic",     style: "dimension",  atk: 2050000,    sell: 540000000,   cost: 5400000,  s: 10,  k: 15, d: 24, b: 51 },
+            { lv: 36, name: "블랙홀 이벤트 호라이즌",         tier: "우주 등급",   weaponType: "차원검",     color: "#818cf8", c2: "#09090b", gem: "#22d3ee", glow: "glow-cosmic",     style: "dimension",  atk: 2850000,    sell: 810000000,   cost: 6800000,  s: 9,   k: 15, d: 24, b: 52 },
+            { lv: 37, name: "네뷸라 프리즘 아크",             tier: "우주 등급",   weaponType: "차원검",     color: "#f472b6", c2: "#312e81", gem: "#2dd4bf", glow: "glow-dimension",  style: "dimension",  atk: 3950000,    sell: 1200000000,  cost: 8500000,  s: 9,   k: 14, d: 24, b: 53 },
+            { lv: 38, name: "시공 절단의 보이드 엣지",        tier: "우주 등급",   weaponType: "차원검",     color: "#2dd4bf", c2: "#581c87", gem: "#fde047", glow: "glow-dimension",  style: "dimension",  atk: 5500000,    sell: 1800000000,  cost: 10600000, s: 8,   k: 14, d: 24, b: 54 },
+            { lv: 39, name: "멀티버스 노바 블레이드",         tier: "우주 등급",   weaponType: "차원검",     color: "#c084fc", c2: "#0f766e", gem: "#ffffff", glow: "glow-dimension",  style: "dimension",  atk: 7650000,    sell: 2700000000,  cost: 13200000, s: 8,   k: 13, d: 24, b: 55 },
+            // +40 ~ +50: 한국 전통 칼 시리즈 (한국 명검 테마)
+            { lv: 40, name: "명장 환도(環刀)",                tier: "한국 명검",   weaponType: "환도",       color: "#e2e8f0", c2: "#334155", gem: "#dc2626", glow: "glow-4",          style: "hwando",     atk: 10600000,   sell: 4000000000,  cost: 16500000, s: 7,   k: 13, d: 24, b: 56 },
+            { lv: 41, name: "어전 별운검(別雲劍)",            tier: "한국 명검",   weaponType: "환도",       color: "#f8fafc", c2: "#1e293b", gem: "#f59e0b", glow: "glow-4",          style: "hwando",     atk: 14800000,   sell: 6000000000,  cost: 20600000, s: 7,   k: 13, d: 23, b: 57 },
+            { lv: 42, name: "주칠 금입사 환도",               tier: "한국 명검",   weaponType: "환도",       color: "#fde047", c2: "#7f1d1d", gem: "#ef4444", glow: "glow-5",          style: "hwando",     atk: 20600000,   sell: 9000000000,  cost: 25800000, s: 6,   k: 13, d: 23, b: 58 },
+            { lv: 43, name: "백제의 칠지도(七支刀)",          tier: "한국 명검",   weaponType: "칠지도",     color: "#2dd4bf", c2: "#134e4a", gem: "#fbbf24", glow: "glow-genesis",    style: "chiljido",   atk: 28800000,   sell: 13500000000, cost: 32000000, s: 6,   k: 12, d: 23, b: 59 },
+            { lv: 44, name: "금동 명문 칠지도",               tier: "한국 명검",   weaponType: "칠지도",     color: "#fbbf24", c2: "#78350f", gem: "#34d399", glow: "glow-absolute",   style: "chiljido",   atk: 40200000,   sell: 20000000000, cost: 40000000, s: 5,   k: 12, d: 23, b: 60 },
+            { lv: 45, name: "청옥 신수 칠지도",               tier: "한국 명검",   weaponType: "칠지도",     color: "#5eead4", c2: "#0f766e", gem: "#fef08a", glow: "glow-dimension",  style: "chiljido",   atk: 56000000,   sell: 30000000000, cost: 50000000, s: 5,   k: 12, d: 22, b: 61 },
+            { lv: 46, name: "조선 왕실 사인검(四寅劍)",       tier: "태초신 등급", weaponType: "사인검",     color: "#f8fafc", c2: "#0f172a", gem: "#f59e0b", glow: "glow-absolute",   style: "saingeom",   atk: 78500000,   sell: 45000000000, cost: 62500000, s: 5,   k: 11, d: 22, b: 62 },
+            { lv: 47, name: "칠성 금입사 사인검",             tier: "태초신 등급", weaponType: "사인검",     color: "#fde047", c2: "#1e1b4b", gem: "#ef4444", glow: "glow-primordial", style: "saingeom",   atk: 110000000,  sell: 68000000000, cost: 78000000, s: 4,   k: 11, d: 22, b: 63 },
+            { lv: 48, name: "용봉환두대도(龍鳳環頭大刀)",     tier: "태초신 등급", weaponType: "환두대도",   color: "#f59e0b", c2: "#450a0a", gem: "#22d3ee", glow: "glow-primordial", style: "hwandudaedo",atk: 155000000,  sell: 102000000000,cost: 97000000, s: 4,   k: 10, d: 22, b: 64 },
+            { lv: 49, name: "나전칠기 용봉환두대도",          tier: "태초신 등급", weaponType: "환두대도",   color: "#f8fafc", c2: "#0d9488", gem: "#ec4899", glow: "glow-primordial", style: "hwandudaedo",atk: 220000000,  sell: 155000000000,cost: 120000000,s: 3,   k: 10, d: 22, b: 65 },
+            { lv: 50, name: "태극 사인참사검(太極 四寅斬邪劍)", tier: "태초신 등급", weaponType: "태극 사인검",color: "#ffffff", c2: "#b45309", gem: "#dc2626", glow: "glow-primordial", style: "taegeuk",    atk: 350000000,  sell: 300000000000,cost: 0,        s: 0,   k: 0,  d: 0,  b: 0  }
+        ];
+
+        const MAX_ENHANCE = 50;
+        const WAREHOUSE_LIMIT = 16;
+        const PROTECT_PRICE = 5000;
+        const LUCK_PRICE = 8000;
+        const SAVE_KEY = "forge_of_gods_save_v1";
+
+        /* ==========================================================================
+           2. 게임 상태 (State) & 저장/불러오기
+           ========================================================================== */
+        const defaultState = {
+            gold: 50000,
+            protects: 2,
+            luckPotions: 2,
+            currentLv: 0,
+            isDestroyed: false,
+            warehouse: [], // array of sword levels
+            discovered: [0],
+            soundOn: true,
+            logs: [],
+            stats: {
+                attempts: 0,
+                success: 0,
+                keep: 0,
+                downgrade: 0,
+                destroy: 0,
+                jumps: 0,
+                maxLv: 0,
+                totalGold: 0,
+                kills: 0
+            },
+            cave: {
+                wave: 1,
+                maxWave: 1,
+                monsterHp: 120,
+                monsterMaxHp: 120
+            }
+        };
+
+        let state = JSON.parse(JSON.stringify(defaultState));
+        let isEnhancing = false;
+        let autoBattleTimer = null;
+
+        function saveGame() {
+            try {
+                localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.warn("저장 실패:", e);
+            }
+        }
+
+        function loadGame() {
+            try {
+                const raw = localStorage.getItem(SAVE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                state = Object.assign(JSON.parse(JSON.stringify(defaultState)), parsed);
+                state.stats = Object.assign({}, defaultState.stats, parsed.stats || {});
+                state.cave = Object.assign({}, defaultState.cave, parsed.cave || {});
+                if (!Array.isArray(state.discovered)) state.discovered = [0];
+                if (!Array.isArray(state.warehouse)) state.warehouse = [];
+                if (!Array.isArray(state.logs)) state.logs = [];
+                const okLv = v => Number.isInteger(v) && v >= 0 && v <= MAX_ENHANCE;
+                if (!okLv(state.currentLv)) state.currentLv = 0;
+                state.warehouse = state.warehouse.filter(okLv);
+            } catch (e) {
+                console.warn("불러오기 실패:", e);
+            }
+        }
+
+        /* ==========================================================================
+           3. Web Audio API 합성 효과음 엔진
+           ========================================================================== */
+        let audioCtx = null;
+        function getAudioCtx() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, duration, type = 'triangle', volume = 0.12, delay = 0) {
+            if (!state.soundOn) return;
+            try {
+                const ctx = getAudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+                gain.gain.setValueAtTime(volume, ctx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + delay);
+                osc.stop(ctx.currentTime + delay + duration);
+            } catch (e) {}
+        }
+
+        function sfxHammer() {
+            playTone(130, 0.18, 'sawtooth', 0.16, 0);
+            playTone(880, 0.12, 'triangle', 0.08, 0.02);
+        }
+        function sfxSuccess() {
+            playTone(523.25, 0.18, 'triangle', 0.12, 0);
+            playTone(659.25, 0.18, 'triangle', 0.12, 0.08);
+            playTone(783.99, 0.25, 'triangle', 0.14, 0.16);
+        }
+        function sfxMegaSuccess() {
+            playTone(523.25, 0.2, 'triangle', 0.14, 0);
+            playTone(659.25, 0.2, 'triangle', 0.14, 0.07);
+            playTone(783.99, 0.2, 'triangle', 0.14, 0.14);
+            playTone(1046.5, 0.45, 'triangle', 0.18, 0.22);
+        }
+        function sfxKeep() {
+            playTone(280, 0.2, 'sine', 0.1, 0);
+        }
+        function sfxDowngrade() {
+            playTone(300, 0.16, 'sawtooth', 0.09, 0);
+            playTone(210, 0.24, 'sawtooth', 0.09, 0.12);
+        }
+        function sfxDestroy() {
+            playTone(160, 0.35, 'sawtooth', 0.16, 0);
+            playTone(95, 0.45, 'square', 0.12, 0.06);
+        }
+        function sfxSlash() {
+            playTone(420, 0.08, 'sawtooth', 0.08, 0);
+            playTone(180, 0.1, 'triangle', 0.09, 0.03);
+        }
+        function sfxCoin() {
+            playTone(987.77, 0.12, 'sine', 0.1, 0);
+            playTone(1318.51, 0.2, 'sine', 0.1, 0.07);
+        }
+
+        function toggleSound() {
+            state.soundOn = !state.soundOn;
+            document.getElementById('btn-sound').textContent = state.soundOn ? '🔊' : '🔇';
+            saveGame();
+        }
+
+        /* ==========================================================================
+           4. 동적 SVG 생성기 (무기 종류별 베지어 곡선 + 한국 전통 명검 + 고유 Gradient ID)
+           ========================================================================== */
+        let svgUidCounter = 0;
+        function getSwordSvgMarkup(lv, idPrefix = 'sw') {
+            const data = SWORD_DATA[lv] || SWORD_DATA[0];
+            const c1 = data.color;
+            const c2 = data.c2 || '#334155';
+            const gem = data.gem || c1;
+            const st = data.style || 'dagger';
+            const uid = `${idPrefix}_${lv}_${++svgUidCounter}`;
+
+            let backAura = '';
+            let blade = '';
+            let guard = '';
+            let hilt = '';
+            let pommel = '';
+            let tipGleam = `<circle cx="120" cy="18" r="2.2" fill="#ffffff" opacity="0.9"/>`;
+
+            // 공통 기본 손잡이 (크로스 랩)
+            const defaultHilt = (len = 38, color = c2, wrap = '#fef08a') => `
+                <rect x="114" y="164" width="12" height="${len}" rx="3" fill="${color}" stroke="${c1}" stroke-width="1"/>
+                <path d="M114 171 L126 177 M126 171 L114 177 M114 181 L126 187 M126 181 L114 187 M114 191 L126 197 M126 191 L114 197"
+                      stroke="${wrap}" stroke-width="1.3" opacity="0.85"/>
+            `;
+
+            if (st === 'dagger') {
+                // +0~+4: 단검 / 숏소드 (작고 좁은 칼날, 이 빠진 질감)
+                blade = `
+                    <path d="M120 48 L131 78 L128 112 L124 116 L128 122 L127 156 L120 160 Z" fill="url(#bR-${uid})" stroke="${c2}" stroke-width="1"/>
+                    <path d="M120 48 L109 78 L113 156 L120 160 Z" fill="url(#bL-${uid})" stroke="${c1}" stroke-width="1"/>
+                    <line x1="120" y1="54" x2="120" y2="152" stroke="#ffffff" stroke-width="1.4" opacity="0.75"/>
+                `;
+                guard = `
+                    <rect x="96" y="156" width="48" height="8" rx="3" fill="url(#g-${uid})" stroke="${c1}" stroke-width="0.9"/>
+                `;
+                hilt = defaultHilt(32, '#3b2f2f', '#94a3b8');
+                pommel = `<circle cx="120" cy="200" r="6" fill="url(#g-${uid})" stroke="${c1}" stroke-width="1"/>`;
+                tipGleam = `<circle cx="120" cy="48" r="2" fill="#ffffff" opacity="0.85"/>`;
+            } else if (st === 'broadsword') {
+                // +5~+9: 브로드소드 / 롱소드 (클래식 중세 양날 장검)
+                blade = `
+                    <path d="M120 22 L133 48 L130 156 L120 160 Z" fill="url(#bR-${uid})" stroke="${c2}" stroke-width="1"/>
+                    <path d="M120 22 L107 48 L110 156 L120 160 Z" fill="url(#bL-${uid})" stroke="${c1}" stroke-width="1"/>
+                    <path d="M120 40 L124 146 L120 150 L116 146 Z" fill="${c2}" opacity="0.55"/>
+                    <line x1="120" y1="26" x2="120" y2="154" stroke="#ffffff" stroke-width="1.7" opacity="0.85"/>
+                `;
+                guard = `
+                    <path d="M84 152 L156 152 L152 162 L120 167 L88 162 Z" fill="url(#g-${uid})" stroke="#fef08a" stroke-width="0.9"/>
+                    <circle cx="120" cy="158" r="5" fill="${gem}" stroke="#ffffff" stroke-width="1.1"/>
+                `;
+                hilt = defaultHilt(38, '#1e293b', '#f59e0b');
+                pommel = `<polygon points="120,200 130,210 120,220 110,210" fill="url(#g-${uid})" stroke="#ffffff" stroke-width="1"/>`;
+            } else if (st === 'scimitar') {
+                // +10~+14: 시미터 / 세이버 (초승달 외날 곡도 + 너클 가드)
+                blade = `
+                    <path d="M142 20 Q160 72 132 154 L118 158 Q138 78 124 28 Z" fill="url(#bR-${uid})" stroke="${c2}" stroke-width="1"/>
+                    <path d="M142 20 Q126 68 110 154 L118 158 Q138 78 124 28 Z" fill="url(#bL-${uid})" stroke="${c1}" stroke-width="1"/>
+                    <path d="M135 36 Q142 82 124 146" fill="none" stroke="#ffffff" stroke-width="1.6" opacity="0.85"/>
+                `;
+                guard = `
+                    <path d="M96 154 L144 154 L138 163 L102 163 Z" fill="url(#g-${uid})" stroke="#ffffff" stroke-width="0.9"/>
+                    <path d="M100 162 Q84 184 114 202" fill="none" stroke="url(#g-${uid})" stroke-width="4" stroke-linecap="round"/>
+                    <circle cx="120" cy="158" r="4.5" fill="${gem}" stroke="#ffffff" stroke-width="1"/>
+                `;
+                hilt = defaultHilt(38, '#0f3d3e', '#fde047');
+                pommel = `<circle cx="120" cy="206" r="7" fill="url(#g-${uid})" stroke="#ffffff" stroke-width="1"/>`;
+                tipGleam = `<circle cx="142" cy="20" r="2.6" fill="#ffffff"/>`;
+            } else if (st === 'rapier') {
+                // +15~+19: 레이피어 (바늘처럼 가늘고 긴 세검 + 컵/스윕 바스켓 힐트)
+                blade = `
+                    <path d="M120 12 L126 36 L124 156 L120 160 Z" fill="url(#bR-${uid})" stroke="${c2}" stroke-width="0.8"/>
+                    <path d="M120 12 L114 36 L116 156 L120 160 Z" fill="url(#bL-${uid})" stroke="${c1}" stroke-width="0.8"/>
+                    <line x1="120" y1="14" x2="120" y2="156" stroke="#ffffff" stroke-width="1.4" opacity="0.9"/>
+                `;
+                guard = `
+                    <path d="M92 152 Q120 132 148 152 Q138 166 120 166 Q102 166 92 152 Z" fill="url(#g-${uid})" stroke="#ffffff" stroke-width="1.1"/>
+                    <path d="M96 158 Q78 182 114 202" fill="none" stroke="${c1}" stroke-width="2.5"/>
+                    <path d="M144 158 Q162 182 126 202" fill="none" stroke="${c1}" stroke-width="2.5"/>
+                    <circle cx="120" cy="155" r="5" fill="${gem}" stroke="#ffffff" stroke-width="1"/>
+                `;
+                hilt = defaultHilt(38, '#2e1065', '#e9d5ff');
+                pommel = `<circle cx="120" cy="208" r="7" fill="url(#g-${uid})" stroke="#ffffff" stroke-width="1.1"/>`;
+                tipGleam = `<circle cx="120" cy="12" r="2.8" fill="#ffffff"/>`;
+            } else if (st === 'claymore') {
+                // +20~+24: 클레이모어 / 대검 (거대한 양손 대검 + V자 크로스가드 + 룬)
+                blade = `
+                    <path d="M120 14 L144 46 L138 152 L120 158 Z" fill="url(#bR-${uid})" stroke="${c2}" stroke-width="1.2"/>
+                    <path d="M120 14 L96 46 L102 152 L120 158 Z" fill="url(#bL-${uid})" stroke="${c1}" stroke-width="1.2"/>
+                    <path d="M120 30 L127 146 L120 152 L113 146 Z" fill="${c2}" opacity="0.7"/>
+                    <line x1="120" y1="22" x2="120" y2="152" stroke="#ffffff" stroke-width="2" opacity="0.9"/>
+                    <polygon points="120,62 126,72 120,82 114,72" fill="${gem}" opacity="0.9"/>
+                    <polygon points="120,96 125,104 120,112 115,104" fill="${gem}" opacity="0.85"/>
+                `;
+                guard = `
+                    <path d="M120 150 L62 126 L76 148 L120 168 L164 148 L178 126 Z" fill="url(#g-${uid})" stroke="#ffffff" stroke-width="1.2"/>
+                    <circle cx="120" cy="158" r="7.5" fill="${gem}" stroke="#ffffff" stroke-width="1.4"/>
+                `;
+                hilt = defaultHilt(44, '#3b0a0a', '#fde047');
+                pommel = `<polygon points="120,206 132,216 120,226 108,216" fill="url(#g-${uid})" stroke="#ffffff" stroke-width="1.2"/>`;
+                tipGleam = `<circle cx="120" cy="14" r="3.2" fill="#ffffff"/>`;
+            } else if (st === 'tachi') {
+                // +25~+29: 태도 / 곡선 장도 (하몬 물결무늬 + 원형 코등이 + 마름모 이토)
+                blade = `
+                    <path d="M138 14 Q152 68 128 156 L118 158 Q138 72 124 22 Z" fill="url(#bR-${uid})" stroke="${c2}" stroke-width="1.1"/>
+                    <path d="M138 14 Q124 66 112 156 L118 158 Q138 72 124 22 Z" fill="url(#bL-${uid})" stroke="${c1}" stroke-width="1.1"/>
+                    <!-- 하몬(물결무늬) -->
+                    <path d="M131 32 Q125 46 131 60 Q124 74 130 88 Q123 102 128 116 Q121 130 124 146" fill="none" stroke="#ffffff" stroke-width="1.5" opacity="0.85"/>
+                `;
+                guard = `
+                    <ellipse cx="120" cy="158" rx="22" ry="7" fill="url(#g-${uid})" stroke="#ffffff" stroke-width="1.2"/>
+                    <circle cx="120" cy="158" r="3.5" fill="${gem}"/>
+                `;
+                hilt = defaultHilt(44, '#0f172a', '#fde047');
+                pommel = `<rect x="112" y="206" width="16" height="8" rx="3" fill="url(#g-${uid})" stroke="#ffffff" stroke-width="1"/>`;
+                tipGleam = `<circle cx="138" cy="14" r="3" fill="#ffffff"/>`;
+            } else if (st === 'holysword') {
+                // +30~+34: 성검 / 날개형 대검 (가시/플랜지 + 날개형 가드)
+                backAura = `<circle cx="120" cy="106" r="68" fill="none" stroke="${c1}" stroke-width="1.3" stroke-dasharray="6 4" opacity="0.55"/>`;
+                blade = `
+                    <path d="M120 10 L138 42 L131 54 L142 74 L132 90 L134 154 L120 160 Z" fill="url(#bR-${uid})" stroke="${c2}" stroke-width="1.2"/>
+                    <path d="M120 10 L102 42 L109 54 L98 74 L108 90 L106 154 L120 160 Z" fill="url(#bL-${uid})" stroke="${c1}" stroke-width="1.2"/>
+                    <line x1="120" y1="16" x2="120" y2="154" stroke="#ffffff" stroke-width="2.4" opacity="0.95"/>
+                `;
+                guard = `
+                    <path d="M120 144 L50 112 L72 146 L58 164 L98 164 L120 170 Z" fill="url(#g-${uid})" stroke="#ffffff" stroke-width="1.2"/>
+                    <path d="M120 144 L190 112 L168 146 L182 164 L142 164 L120 170 Z" fill="url(#g-${uid})" stroke="#ffffff" stroke-width="1.2"/>
+                    <circle cx="120" cy="156" r="8.5" fill="${gem}" stroke="#ffffff" stroke-width="1.6"/>
+                `;
+                hilt = defaultHilt(42, '#1e1b4b', '#fef08a');
+                pommel = `<polygon points="120,206 132,216 120,228 108,216" fill="url(#g-${uid})" stroke="#ffffff" stroke-width="1.2"/>`;
+                tipGleam = `<circle cx="120" cy="10" r="3.4" fill="#ffffff"/>`;
+            } else if (st === 'dimension') {
+                // +35~+39: 차원 플로팅 검 / 성좌검 (분리된 칼날 조각 + 궤도 고리)
+                backAura = `
+                    <ellipse cx="120" cy="100" rx="76" ry="26" fill="none" stroke="${c1}" stroke-width="1.4" stroke-dasharray="8 4" transform="rotate(-18 120 100)" opacity="0.7"/>
+                    <ellipse cx="120" cy="100" rx="70" ry="22" fill="none" stroke="${gem}" stroke-width="1.2" stroke-dasharray="4 6" transform="rotate(24 120 100)" opacity="0.65"/>
+                `;
+                blade = `
+                    <path d="M120 8 L134 40 L120 148 Z" fill="url(#bR-${uid})" stroke="${c1}" stroke-width="1.2"/>
+                    <path d="M120 8 L106 40 L120 148 Z" fill="url(#bL-${uid})" stroke="#ffffff" stroke-width="1.2"/>
+                    <polygon points="84,48 96,62 92,118 80,98" fill="url(#bL-${uid})" stroke="${c1}" stroke-width="1.1"/>
+                    <polygon points="156,48 144,62 148,118 160,98" fill="url(#bR-${uid})" stroke="${gem}" stroke-width="1.1"/>
+                    <line x1="120" y1="14" x2="120" y2="144" stroke="#ffffff" stroke-width="2.6"/>
+                `;
+                guard = `
+                    <circle cx="120" cy="156" r="22" fill="none" stroke="${c1}" stroke-width="1.6" stroke-dasharray="5 3"/>
+                    <path d="M74 152 L120 144 L166 152 L152 164 L120 172 L88 164 Z" fill="url(#g-${uid})" stroke="#ffffff" stroke-width="1.1"/>
+                    <circle cx="120" cy="156" r="9" fill="url(#prism-${uid})" stroke="#ffffff" stroke-width="1.6"/>
+                `;
+                hilt = defaultHilt(40, '#09090b', c1);
+                pommel = `<polygon points="120,204 131,215 120,226 109,215" fill="url(#prism-${uid})" stroke="#ffffff" stroke-width="1.2"/>`;
+                tipGleam = `<circle cx="120" cy="8" r="3.6" fill="#ffffff"/>`;
+            } else if (st === 'hwando') {
+                // +40~+42: 한국 전통 환도(環刀) — 우아한 외날 곡도 + 팔각 코등이 + 붉은 전통 술(매듭 태슬)
+                blade = `
+                    <path d="M134 16 Q146 68 128 156 L118 158 Q134 72 122 24 Z" fill="url(#bR-${uid})" stroke="${c2}" stroke-width="1.1"/>
+                    <path d="M134 16 Q122 66 112 156 L118 158 Q134 72 122 24 Z" fill="url(#bL-${uid})" stroke="${c1}" stroke-width="1.1"/>
+                    <path d="M128 32 Q132 82 122 146" fill="none" stroke="#ffffff" stroke-width="1.7" opacity="0.85"/>
+                `;
+                guard = `
+                    <polygon points="96,156 106,150 134,150 144,156 134,164 106,164" fill="url(#g-${uid})" stroke="#fef08a" stroke-width="1.2"/>
+                    <circle cx="120" cy="157" r="4" fill="${gem}" stroke="#ffffff" stroke-width="1"/>
+                `;
+                hilt = `
+                    <rect x="114" y="164" width="12" height="42" rx="3" fill="#450a0a" stroke="#fbbf24" stroke-width="1.2"/>
+                    <line x1="114" y1="173" x2="126" y2="177" stroke="#fbbf24" stroke-width="1.6"/>
+                    <line x1="114" y1="184" x2="126" y2="188" stroke="#fbbf24" stroke-width="1.6"/>
+                    <line x1="114" y1="195" x2="126" y2="199" stroke="#fbbf24" stroke-width="1.6"/>
+                `;
+                pommel = `
+                    <circle cx="120" cy="210" r="6" fill="none" stroke="#fbbf24" stroke-width="2.5"/>
+                    <!-- 전통 붉은 매듭 술(태슬) -->
+                    <path d="M120 216 Q116 226 112 238 M120 216 Q120 228 120 240 M120 216 Q124 226 128 238" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round"/>
+                    <circle cx="120" cy="218" r="3" fill="#f59e0b"/>
+                `;
+                tipGleam = `<circle cx="134" cy="16" r="2.8" fill="#ffffff"/>`;
+            } else if (st === 'chiljido') {
+                // +43~+45: 백제 칠지도(七支刀) — 중앙 직선 칼날 + 좌우 6개의 가지 칼날!
+                backAura = `<circle cx="120" cy="96" r="72" fill="none" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="6 5" opacity="0.5"/>`;
+                blade = `
+                    <!-- 중앙 몸통 칼날 -->
+                    <path d="M120 12 L129 36 L128 156 L120 160 Z" fill="url(#bR-${uid})" stroke="${c2}" stroke-width="1"/>
+                    <path d="M120 12 L111 36 L112 156 L120 160 Z" fill="url(#bL-${uid})" stroke="${c1}" stroke-width="1"/>
+                    <!-- 좌측 3개 가지 칼날 -->
+                    <path d="M113 54 Q90 46 78 30 Q94 38 114 44 Z" fill="url(#bL-${uid})" stroke="#fef08a" stroke-width="1"/>
+                    <path d="M113 90 Q86 84 70 68 Q88 76 114 80 Z" fill="url(#bL-${uid})" stroke="#fef08a" stroke-width="1"/>
+                    <path d="M113 128 Q88 124 76 108 Q92 114 114 118 Z" fill="url(#bL-${uid})" stroke="#fef08a" stroke-width="1"/>
+                    <!-- 우측 3개 가지 칼날 (어긋나게 배치) -->
+                    <path d="M127 70 Q152 62 166 46 Q150 54 126 60 Z" fill="url(#bR-${uid})" stroke="#fef08a" stroke-width="1"/>
+                    <path d="M127 108 Q154 102 168 86 Q152 94 126 98 Z" fill="url(#bR-${uid})" stroke="#fef08a" stroke-width="1"/>
+                    <path d="M127 144 Q150 138 162 124 Q148 130 126 134 Z" fill="url(#bR-${uid})" stroke="#fef08a" stroke-width="1"/>
+                    <line x1="120" y1="18" x2="120" y2="152" stroke="#fde047" stroke-width="1.8"/>
+                `;
+                guard = `<rect x="102" y="154" width="36" height="10" rx="3" fill="url(#g-${uid})" stroke="#fef08a" stroke-width="1.1"/>`;
+                hilt = defaultHilt(40, '#134e4a', '#fbbf24');
+                pommel = `<circle cx="120" cy="210" r="8" fill="none" stroke="#fbbf24" stroke-width="3"/>`;
+                tipGleam = `<circle cx="120" cy="12" r="3" fill="#fef08a"/>`;
+            } else if (st === 'saingeom') {
+                // +46~+47: 조선 왕실 사인검(四寅劍) — 묵직한 직선 양날 + 북두칠성 금입사 각인 + 용머리 코등이
+                backAura = `<circle cx="120" cy="100" r="78" fill="none" stroke="#fde047" stroke-width="1.4" stroke-dasharray="4 4" opacity="0.55"/>`;
+                blade = `
+                    <path d="M120 12 L134 40 L132 156 L120 160 Z" fill="url(#bR-${uid})" stroke="${c2}" stroke-width="1.2"/>
+                    <path d="M120 12 L106 40 L108 156 L120 160 Z" fill="url(#bL-${uid})" stroke="${c1}" stroke-width="1.2"/>
+                    <!-- 북두칠성 금입사 별자리 각인 -->
+                    <polyline points="118,48 122,60 117,74 123,88 119,102 124,116 119,130" fill="none" stroke="#fde047" stroke-width="1.2" opacity="0.95"/>
+                    <circle cx="118" cy="48" r="2" fill="#fef08a"/><circle cx="122" cy="60" r="2" fill="#fef08a"/>
+                    <circle cx="117" cy="74" r="2" fill="#fef08a"/><circle cx="123" cy="88" r="2" fill="#fef08a"/>
+                    <circle cx="119" cy="102" r="2" fill="#fef08a"/><circle cx="124" cy="116" r="2" fill="#fef08a"/>
+                    <circle cx="119" cy="130" r="2" fill="#fef08a"/>
+                `;
+                guard = `
+                    <path d="M80 150 L104 146 L120 154 L136 146 L160 150 L152 166 L120 172 L88 166 Z" fill="url(#g-${uid})" stroke="#fef08a" stroke-width="1.3"/>
+                    <circle cx="120" cy="158" r="6" fill="#dc2626" stroke="#fef08a" stroke-width="1.4"/>
+                `;
+                hilt = defaultHilt(40, '#1e1b4b', '#fde047');
+                pommel = `
+                    <circle cx="120" cy="210" r="7" fill="url(#g-${uid})" stroke="#fef08a" stroke-width="1.2"/>
+                    <path d="M120 217 Q114 228 110 240 M120 217 Q120 230 120 242 M120 217 Q126 228 130 240" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/>
+                `;
+                tipGleam = `<circle cx="120" cy="12" r="3.4" fill="#fef08a"/>`;
+            } else if (st === 'hwandudaedo') {
+                // +48~+49: 용봉환두대도(龍鳳環頭大刀) — 금동 둥근 고리(환두) + 자개빛 반사 + 단청 장식
+                backAura = `
+                    <circle cx="120" cy="102" r="82" fill="none" stroke="url(#prism-${uid})" stroke-width="1.8" stroke-dasharray="10 4" opacity="0.65"/>
+                `;
+                blade = `
+                    <path d="M132 12 Q144 64 132 156 L118 158 L112 156 L116 24 Z" fill="url(#bR-${uid})" stroke="${c2}" stroke-width="1.2"/>
+                    <path d="M132 12 L116 24 L112 156 L118 158 Z" fill="url(#bL-${uid})" stroke="#fef08a" stroke-width="1.2"/>
+                    <line x1="122" y1="22" x2="122" y2="148" stroke="#fde047" stroke-width="1.8" opacity="0.9"/>
+                `;
+                guard = `
+                    <path d="M86 150 L154 150 L146 166 L94 166 Z" fill="url(#g-${uid})" stroke="#fef08a" stroke-width="1.3"/>
+                    <circle cx="120" cy="158" r="6" fill="url(#prism-${uid})" stroke="#ffffff" stroke-width="1.4"/>
+                `;
+                hilt = defaultHilt(40, '#450a0a', '#fde047');
+                pommel = `
+                    <!-- 용봉 금동 환두(둥근 고리) -->
+                    <circle cx="120" cy="216" r="14" fill="none" stroke="#fbbf24" stroke-width="4.5"/>
+                    <circle cx="120" cy="216" r="8" fill="url(#prism-${uid})" stroke="#fef08a" stroke-width="1.2"/>
+                `;
+                tipGleam = `<circle cx="132" cy="12" r="3.6" fill="#fef08a"/>`;
+            } else {
+                // +50 최종 전설: 태극 사인참사검(太極 四寅斬邪劍)
+                backAura = `
+                    <circle cx="120" cy="112" r="88" fill="none" stroke="#fde047" stroke-width="1.6" stroke-dasharray="10 4" opacity="0.75"/>
+                    <circle cx="120" cy="112" r="98" fill="none" stroke="url(#prism-${uid})" stroke-width="1.2" stroke-dasharray="3 6" opacity="0.7"/>
+                `;
+                blade = `
+                    <path d="M120 6 L138 40 L134 154 L120 160 Z" fill="url(#bR-${uid})" stroke="#f59e0b" stroke-width="1.4"/>
+                    <path d="M120 6 L102 40 L106 154 L120 160 Z" fill="url(#bL-${uid})" stroke="#ffffff" stroke-width="1.4"/>
+                    <!-- 황실 금입사 북두칠성 별자리 -->
+                    <polyline points="118,40 123,54 117,68 124,84 118,100 123,116 119,132" fill="none" stroke="#fde047" stroke-width="1.6"/>
+                    <circle cx="118" cy="40" r="2.3" fill="#ffffff"/><circle cx="123" cy="54" r="2.3" fill="#fef08a"/>
+                    <circle cx="117" cy="68" r="2.3" fill="#ffffff"/><circle cx="124" cy="84" r="2.3" fill="#fef08a"/>
+                    <circle cx="118" cy="100" r="2.3" fill="#ffffff"/><circle cx="123" cy="116" r="2.3" fill="#fef08a"/>
+                    <circle cx="119" cy="132" r="2.3" fill="#ffffff"/>
+                `;
+                guard = `
+                    <!-- 구름/날개형 황실 코등이 -->
+                    <path d="M120 144 L54 120 L74 150 L58 166 L96 168 L120 174 Z" fill="url(#g-${uid})" stroke="#fef08a" stroke-width="1.4"/>
+                    <path d="M120 144 L186 120 L166 150 L182 166 L144 168 L120 174 Z" fill="url(#g-${uid})" stroke="#fef08a" stroke-width="1.4"/>
+                    <!-- 중앙 정교한 태극(적·청·금) 문양 -->
+                    <circle cx="120" cy="158" r="14" fill="#dc2626" stroke="#fde047" stroke-width="2.2"/>
+                    <path d="M106 158 A14 14 0 0 0 134 158 A7 7 0 0 1 120 158 A7 7 0 0 0 106 158 Z" fill="#1d4ed8"/>
+                    <circle cx="113" cy="158" r="2.5" fill="#dc2626"/>
+                    <circle cx="127" cy="158" r="2.5" fill="#1d4ed8"/>
+                `;
+                hilt = defaultHilt(38, '#7f1d1d', '#fde047');
+                pommel = `
+                    <circle cx="120" cy="212" r="10" fill="url(#g-${uid})" stroke="#fef08a" stroke-width="1.8"/>
+                    <!-- 황금·진홍 이중 비단 술 -->
+                    <path d="M120 222 Q112 232 106 244 M120 222 Q116 234 114 246 M120 222 Q124 234 126 246 M120 222 Q128 232 134 244"
+                          stroke="#dc2626" stroke-width="2.6" stroke-linecap="round"/>
+                    <path d="M120 222 Q118 234 117 245 M120 222 Q122 234 123 245"
+                          stroke="#fde047" stroke-width="2" stroke-linecap="round"/>
+                `;
+                tipGleam = `<circle cx="120" cy="6" r="4" fill="#ffffff"/>`;
+            }
+
+            return `
+                <defs>
+                    <linearGradient id="bL-${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#ffffff"/>
+                        <stop offset="45%" stop-color="${c1}"/>
+                        <stop offset="100%" stop-color="${c2}"/>
+                    </linearGradient>
+                    <linearGradient id="bR-${uid}" x1="100%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="${c1}"/>
+                        <stop offset="55%" stop-color="${c2}"/>
+                        <stop offset="100%" stop-color="#090b11"/>
+                    </linearGradient>
+                    <linearGradient id="g-${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#fef08a"/>
+                        <stop offset="45%" stop-color="${c1}"/>
+                        <stop offset="100%" stop-color="${c2}"/>
+                    </linearGradient>
+                    <linearGradient id="prism-${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#38bdf8"/>
+                        <stop offset="33%" stop-color="#ec4899"/>
+                        <stop offset="66%" stop-color="#fde047"/>
+                        <stop offset="100%" stop-color="#34d399"/>
+                    </linearGradient>
+                </defs>
+                ${backAura}
+                ${blade}
+                ${guard}
+                ${hilt}
+                ${pommel}
+                ${tipGleam}
+            `;
+        }
+
+        function getMonsterInfo(wave) {
+            const isBoss = wave % 5 === 0;
+            const names = [
+                "심연의 슬라임", "어둠의 고블린", "해골 파수병", "용암 골렘", "지옥의 그림자 기사",
+                "공허의 망령", "심해의 크라켄 새끼", "혈옥의 가고일", "파멸의 흑마법사", "태고의 드래곤 로드"
+            ];
+            const baseName = names[(wave - 1) % names.length];
+            const name = isBoss ? `👑 [BOSS] ${baseName}` : baseName;
+            const maxHp = Math.floor(120 * Math.pow(1.42, wave - 1) * (isBoss ? 2.6 : 1));
+            const reward = Math.floor(250 * Math.pow(1.36, wave - 1) * (isBoss ? 3 : 1));
+            const colors = ["#38bdf8", "#a855f7", "#f43f5e", "#f59e0b", "#10b981", "#ec4899"];
+            const color = isBoss ? "#f59e0b" : colors[(wave - 1) % colors.length];
+            return { name, maxHp, reward, isBoss, color };
+        }
+
+        function renderMonsterSvg(wave) {
+            const info = getMonsterInfo(wave);
+            const c = info.color;
+            const svg = document.getElementById('monster-svg');
+            if (svg.dataset.key === String(wave)) return;
+            svg.dataset.key = String(wave);
+            svg.innerHTML = `
+                <defs>
+                    <radialGradient id="monGrad" cx="50%" cy="40%" r="60%">
+                        <stop offset="0%" stop-color="${c}"/>
+                        <stop offset="100%" stop-color="#0f172a"/>
+                    </radialGradient>
+                </defs>
+                <!-- 떠다니는 마력 입자 -->
+                <circle cx="38" cy="60" r="4" fill="${c}" class="animate-monster-float"/>
+                <circle cx="164" cy="48" r="5" fill="#fde047" class="animate-monster-float" style="animation-delay:0.8s"/>
+                <circle cx="155" cy="130" r="3" fill="${c}" class="animate-monster-float" style="animation-delay:1.4s"/>
+                <!-- 몬스터 몸체 -->
+                ${info.isBoss ? `
+                    <path d="M55 75 L40 30 L78 58 L100 22 L122 58 L160 30 L145 75 Z" fill="#f59e0b" stroke="#fef08a" stroke-width="2"/>
+                ` : `
+                    <path d="M62 72 L48 45 L82 65 Z" fill="${c}" opacity="0.8"/>
+                    <path d="M138 72 L152 45 L118 65 Z" fill="${c}" opacity="0.8"/>
+                `}
+                <path d="M40 120 Q35 58 100 55 Q165 58 160 120 Q158 168 100 172 Q42 168 40 120 Z"
+                      fill="url(#monGrad)" stroke="${c}" stroke-width="3"/>
+                <!-- 심장 코어 -->
+                <polygon points="100,115 112,130 100,145 88,130" fill="${info.isBoss ? '#fde047' : '#ffffff'}" class="animate-monster-core"/>
+                <!-- 눈 -->
+                <ellipse cx="76" cy="95" rx="9" ry="12" fill="#090b11"/>
+                <ellipse cx="124" cy="95" rx="9" ry="12" fill="#090b11"/>
+                <circle cx="76" cy="94" r="4.5" fill="${info.isBoss ? '#fde047' : '#f43f5e'}"/>
+                <circle cx="124" cy="94" r="4.5" fill="${info.isBoss ? '#fde047' : '#f43f5e'}"/>
+            `;
+        }
+
+        /* ==========================================================================
+           5. 유틸리티 (포맷팅, 토스트, 배경 불꽃, 파티클, 시네마틱)
+           ========================================================================== */
+        function fmt(num) {
+            return Math.floor(num).toLocaleString('ko-KR');
+        }
+
+        // 큰 숫자는 만/억/조 단위로 줄여서 좁은 화면에서도 잘리지 않게 표시
+        function fmtShort(num) {
+            num = Math.floor(num);
+            if (num < 1000000) return fmt(num);
+            const units = [[1e16, '경'], [1e12, '조'], [1e8, '억'], [1e4, '만']];
+            const i = units.findIndex(u => num >= u[0]);
+            const big = Math.floor(num / units[i][0]);
+            const next = units[i + 1];
+            const rest = next ? Math.floor((num % units[i][0]) / next[0]) : 0;
+            return `${fmt(big)}${units[i][1]}${rest && big < 1000 ? ` ${fmt(rest)}${next[1]}` : ''}`;
+        }
+
+        function askConfirm(title, text, yesLabel, onYes) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-text').textContent = text;
+            const yes = document.getElementById('confirm-yes');
+            yes.textContent = yesLabel;
+            yes.onclick = () => { closeModal('modal-confirm'); onYes(); };
+            openModal('modal-confirm');
+        }
+
+        function buzz(pattern) {
+            if (state.soundOn && navigator.vibrate) navigator.vibrate(pattern);
+        }
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                info: 'bg-[#161a27]/95 border-amber-500/40 text-amber-200',
+                success: 'bg-emerald-950/95 border-emerald-400/60 text-emerald-200',
+                error: 'bg-rose-950/95 border-rose-400/60 text-rose-200'
+            };
+            const el = document.createElement('div');
+            el.className = `px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold shadow-2xl backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+            el.textContent = msg;
+            container.appendChild(el);
+            while (container.children.length > 2) container.firstChild.remove();
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(10px)';
+                setTimeout(() => el.remove(), 300);
+            }, 2400);
+        }
+
+        function showResultBanner(text, className) {
+            const banner = document.getElementById('result-banner');
+            const span = document.getElementById('result-banner-text');
+            span.textContent = text;
+            span.className = `inline-block px-4 py-1.5 rounded-full font-black text-xs sm:text-sm tracking-wider shadow-2xl border ${className}`;
+            banner.style.opacity = '1';
+            banner.style.transform = 'translate(-50%, 0)';
+            clearTimeout(window._bannerTimer);
+            window._bannerTimer = setTimeout(() => {
+                banner.style.opacity = '0';
+                banner.style.transform = 'translate(-50%, -8px)';
+            }, 1500);
+        }
+
+        function spawnEmbers() {
+            const container = document.getElementById('embers-container');
+            container.innerHTML = '';
+            for (let i = 0; i < (window.innerWidth < 1024 ? 10 : 24); i++) {
+                const ember = document.createElement('div');
+                ember.className = 'ember';
+                const size = 2 + Math.random() * 4;
+                ember.style.width = `${size}px`;
+                ember.style.height = `${size}px`;
+                ember.style.left = `${Math.random() * 100}%`;
+                ember.style.background = Math.random() > 0.5 ? '#fbbf24' : '#f97316';
+                ember.style.boxShadow = '0 0 8px #f59e0b';
+                ember.style.animationDuration = `${6 + Math.random() * 8}s`;
+                ember.style.animationDelay = `${Math.random() * 8}s`;
+                container.appendChild(ember);
+            }
+        }
+
+        function spawnShockwaveAndSparks(color = '#fde047', count = 16) {
+            const stage = document.getElementById('stage-particles');
+            // 충격파 링
+            const ring = document.createElement('div');
+            ring.className = 'shockwave-ring';
+            ring.style.borderColor = color;
+            ring.style.borderStyle = 'solid';
+            stage.appendChild(ring);
+            setTimeout(() => ring.remove(), 750);
+
+            // 스파크 파티클
+            for (let i = 0; i < count; i++) {
+                const spark = document.createElement('div');
+                const angle = (Math.PI * 2 * i) / count + (Math.random() * 0.3);
+                const dist = 60 + Math.random() * 80;
+                spark.style.position = 'absolute';
+                spark.style.left = '50%';
+                spark.style.top = '50%';
+                spark.style.width = `${4 + Math.random() * 5}px`;
+                spark.style.height = `${4 + Math.random() * 5}px`;
+                spark.style.borderRadius = '9999px';
+                spark.style.background = i % 2 === 0 ? color : '#ffffff';
+                spark.style.boxShadow = `0 0 10px ${color}`;
+                spark.style.transition = 'all 0.55s cubic-bezier(0.16, 1, 0.3, 1)';
+                spark.style.transform = 'translate(-50%, -50%) scale(1)';
+                stage.appendChild(spark);
+
+                requestAnimationFrame(() => {
+                    spark.style.transform = `translate(calc(-50% + ${Math.cos(angle) * dist}px), calc(-50% + ${Math.sin(angle) * dist}px)) scale(0.1)`;
+                    spark.style.opacity = '0';
+                });
+                setTimeout(() => spark.remove(), 600);
+            }
+        }
+
+        function triggerCinematic(sub, title, desc, color = '#f59e0b') {
+            const overlay = document.getElementById('cinematic-overlay');
+            const backdrop = document.getElementById('cinematic-backdrop');
+            const rays = document.getElementById('cinematic-rays');
+            const content = document.getElementById('cinematic-content');
+
+            document.getElementById('cinematic-sub').textContent = sub;
+            document.getElementById('cinematic-sub').style.color = color;
+            document.getElementById('cinematic-title').textContent = title;
+            document.getElementById('cinematic-title').style.color = '#ffffff';
+            document.getElementById('cinematic-desc').textContent = desc;
+
+            backdrop.style.background = `radial-gradient(circle, ${color}33 0%, rgba(5,6,10,0.92) 70%)`;
+            rays.style.background = `repeating-conic-gradient(from 0deg, ${color}25 0deg 10deg, transparent 10deg 25deg)`;
+            content.style.borderColor = color;
+            content.style.background = 'rgba(12, 14, 22, 0.85)';
+
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            content.classList.remove('animate-cutin');
+            void content.offsetWidth;
+            content.classList.add('animate-cutin');
+
+            clearTimeout(window._cinematicTimer);
+            window._cinematicTimer = setTimeout(() => {
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+            }, 1550);
+        }
+
+        function addLog(text, colorClass = 'text-slate-300') {
+            const time = new Date().toLocaleTimeString('ko-KR', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            state.logs.unshift({ time, text, colorClass });
+            if (state.logs.length > 30) state.logs.pop();
+            renderLogs();
+        }
+
+        function clearLogs() {
+            state.logs = [];
+            renderLogs();
+            saveGame();
+        }
+
+        function renderLogs() {
+            const el = document.getElementById('forge-log');
+            if (!state.logs.length) {
+                el.innerHTML = `<div class="text-slate-500 text-center py-8">아직 강화 기록이 없습니다.</div>`;
+                return;
+            }
+            el.innerHTML = state.logs.map(log => `
+                <div class="bg-[#0d1018] border border-[#1f2436] px-2.5 py-1.5 rounded-lg flex items-start gap-2">
+                    <span class="text-[10px] text-slate-500 shrink-0 mt-0.5">${log.time}</span>
+                    <span class="${log.colorClass} font-medium leading-snug">${log.text}</span>
+                </div>
+            `).join('');
+        }
+
+        /* ==========================================================================
+           6. 상점 & 탭 전환 & 모달 관리
+           ========================================================================== */
+        function buyProtection(qty) {
+            const total = PROTECT_PRICE * qty;
+            if (state.gold < total) {
+                showToast(`골드가 부족합니다! (${fmtShort(total)} G 필요)`, 'error');
+                return;
+            }
+            state.gold -= total;
+            state.protects += qty;
+            sfxCoin();
+            showToast(`🛡️ 파괴 방지권 ${qty}개 구매 완료!`, 'success');
+            updateUI();
+            saveGame();
+        }
+
+        function buyLuckPotion(qty) {
+            const total = LUCK_PRICE * qty;
+            if (state.gold < total) {
+                showToast(`골드가 부족합니다! (${fmtShort(total)} G 필요)`, 'error');
+                return;
+            }
+            state.gold -= total;
+            state.luckPotions += qty;
+            sfxCoin();
+            showToast(`🧪 행운의 물약 ${qty}개 구매 완료!`, 'success');
+            updateUI();
+            saveGame();
+        }
+
+        function switchTab(tab) {
+            const tabs = ['forge', 'warehouse', 'cave'];
+            tabs.forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                view.classList.toggle('hidden', t !== tab);
+                btn.classList.toggle('tab-on', t === tab);
+            });
+            window.scrollTo(0, 0);
+            if (tab === 'warehouse') renderWarehouse();
+            if (tab === 'cave') renderCave();
+        }
+
+        function openModal(id) {
+            if (id === 'modal-codex') renderCodex();
+            if (id === 'modal-stats') renderStats();
+            const m = document.getElementById(id);
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            document.body.classList.add('modal-open');
+        }
+
+        function closeModal(id) {
+            const m = document.getElementById(id);
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+            document.body.classList.toggle('modal-open', !!document.querySelector('.modal-shell.flex'));
+        }
+
+        /* ==========================================================================
+           7. 대장간 핵심 강화 로직
+           ========================================================================== */
+        function getEffectiveProbs(lv) {
+            const data = SWORD_DATA[lv];
+            if (!data || lv >= MAX_ENHANCE) return { s: 0, k: 0, d: 0, b: 0 };
+            const useLuck = document.getElementById('chk-luck').checked && state.luckPotions > 0;
+            let s = data.s;
+            let k = data.k;
+            let d = data.d;
+            let b = data.b;
+
+            if (useLuck && s < 100) {
+                const bonus = Math.min(5, 100 - s);
+                s += bonus;
+                let rem = bonus;
+                if (b > 0) { const take = Math.min(b, rem); b -= take; rem -= take; }
+                if (d > 0 && rem > 0) { const take = Math.min(d, rem); d -= take; rem -= take; }
+                if (k > 0 && rem > 0) { const take = Math.min(k, rem); k -= take; rem -= take; }
+            }
+            return { s, k, d, b };
+        }
+
+        function enhanceSword() {
+            if (isEnhancing) return;
+            if (state.isDestroyed) {
+                getNewSword();
+                return;
+            }
+            if (state.currentLv >= MAX_ENHANCE) {
+                showToast('이미 최고 강화 단계(+50)에 도달했습니다!', 'info');
+                return;
+            }
+
+            const curData = SWORD_DATA[state.currentLv];
+            if (state.gold < curData.cost) {
+                showToast(`골드가 부족합니다! (${fmtShort(curData.cost)} G 필요)`, 'error');
+                return;
+            }
+
+            // 방지권을 켜 뒀는데 다 떨어졌으면, 모르고 검을 잃지 않도록 한 번 멈춤
+            const chkP = document.getElementById('chk-protect'), chkL = document.getElementById('chk-luck');
+            if ((chkP.checked && state.protects <= 0 && curData.b > 0) || (chkL.checked && state.luckPotions <= 0 && curData.s < 100)) {
+                const what = chkP.checked && state.protects <= 0 && curData.b > 0 ? '🛡️ 파괴 방지권' : '🧪 행운의 물약';
+                if (state.protects <= 0) chkP.checked = false;
+                if (state.luckPotions <= 0) chkL.checked = false;
+                showToast(`${what}이 다 떨어졌어요! 구매하거나, 그냥 하려면 다시 누르세요.`, 'error');
+                updateUI();
+                return;
+            }
+
+            const useProtect = document.getElementById('chk-protect').checked && state.protects > 0;
+            const useLuck = document.getElementById('chk-luck').checked && state.luckPotions > 0;
+
+            isEnhancing = true;
+            state.gold -= curData.cost;
+            if (useLuck) state.luckPotions--;
+            state.stats.attempts++;
+
+            const hammer = document.getElementById('overhead-hammer');
+            const swordWrap = document.getElementById('sword-visual-wrapper');
+            const stage = document.getElementById('sword-stage');
+
+            hammer.classList.remove('animate-overhead-hammer');
+            swordWrap.classList.remove('animate-anvil-impact');
+            void hammer.offsetWidth;
+            hammer.classList.add('animate-overhead-hammer');
+            swordWrap.classList.add('animate-anvil-impact');
+
+            // 타격 타이밍 (약 310ms)
+            setTimeout(() => {
+                sfxHammer();
+                buzz(20);
+                // 이미 luckPotions를 차감했으므로 원래 의도한 보정 확률 다시 계산
+                let s = curData.s, k = curData.k, d = curData.d, b = curData.b;
+                if (useLuck && s < 100) {
+                    const bonus = Math.min(5, 100 - s);
+                    s += bonus;
+                    let rem = bonus;
+                    if (b > 0) { const t = Math.min(b, rem); b -= t; rem -= t; }
+                    if (d > 0 && rem > 0) { const t = Math.min(d, rem); d -= t; rem -= t; }
+                    if (k > 0 && rem > 0) { const t = Math.min(k, rem); k -= t; rem -= t; }
+                }
+
+                const roll = Math.random() * 100;
+                const prevLv = state.currentLv;
+
+                if (roll < s) {
+                    // 성공! 특수 도약 판정
+                    const jumpRoll = Math.random() * 100;
+                    let jump = 1;
+                    if (jumpRoll < 0.6) jump = 10;
+                    else if (jumpRoll < 3.0) jump = 5;
+                    else if (jumpRoll < 9.0) jump = 2;
+
+                    const nextLv = Math.min(MAX_ENHANCE, prevLv + jump);
+                    state.currentLv = nextLv;
+                    state.stats.success++;
+                    if (jump > 1) state.stats.jumps++;
+                    if (nextLv > state.stats.maxLv) state.stats.maxLv = nextLv;
+                    if (!state.discovered.includes(nextLv)) state.discovered.push(nextLv);
+
+                    const nextData = SWORD_DATA[nextLv];
+                    spawnShockwaveAndSparks(nextData.color, jump > 1 ? 26 : 16);
+
+                    if (jump >= 5 || [10, 15, 20, 25, 30, 35, 40, 45, 50].includes(nextLv)) {
+                        sfxMegaSuccess();
+                        stage.classList.add('animate-mega-shake');
+                        setTimeout(() => stage.classList.remove('animate-mega-shake'), 650);
+                        triggerCinematic(
+                            jump === 10 ? 'MYTHIC MIRACLE +10' : jump === 5 ? 'TRANSCENDENT +5' : nextLv === 50 ? 'GENESIS OMEGA +50' : 'LEGENDARY FORGED',
+                            jump === 10 ? '👑 신화 강림!!' : jump === 5 ? '🔥 초월 대성공!!' : nextLv === 50 ? '🌈 태초의 창조신검 강림!!' : `⚡ +${nextLv}강 달성!`,
+                            `+${prevLv} → +${nextLv} ${nextData.name}`,
+                            nextData.color
+                        );
+                        showResultBanner(`👑 대성공! +${nextLv} ${nextData.name}`, 'bg-amber-950/90 border-amber-400 text-amber-200');
+                        addLog(`👑 [대성공] +${prevLv} → +${nextLv} ${nextData.name} (+${nextLv - prevLv}강 도약!)`, 'text-amber-300 font-bold');
+                    } else if (jump === 2) {
+                        sfxMegaSuccess();
+                        stage.classList.add('animate-shake');
+                        setTimeout(() => stage.classList.remove('animate-shake'), 400);
+                        showResultBanner(`⚡ 2단 도약! +${nextLv}강 성공!`, 'bg-cyan-950/90 border-cyan-400 text-cyan-200');
+                        addLog(`⚡ [2단 도약] +${prevLv} → +${nextLv} ${nextData.name}`, 'text-cyan-300 font-bold');
+                    } else {
+                        sfxSuccess();
+                        stage.classList.add('animate-shake');
+                        setTimeout(() => stage.classList.remove('animate-shake'), 380);
+                        showResultBanner(`✨ 강화 성공! +${nextLv} ${nextData.name}`, 'bg-emerald-950/90 border-emerald-400 text-emerald-200');
+                        addLog(`✨ [성공] +${prevLv} → +${nextLv} ${nextData.name}`, 'text-emerald-300');
+                    }
+                } else if (roll < s + k) {
+                    // 유지
+                    state.stats.keep++;
+                    sfxKeep();
+                    spawnShockwaveAndSparks('#94a3b8', 8);
+                    showResultBanner(`➖ 강화 유지 (+${prevLv}강)`, 'bg-slate-900/90 border-slate-500 text-slate-300');
+                    addLog(`➖ [유지] +${prevLv} ${curData.name}`, 'text-slate-400');
+                } else if (roll < s + k + d) {
+                    // 하락
+                    state.currentLv = Math.max(0, prevLv - 1);
+                    if (!state.discovered.includes(state.currentLv)) state.discovered.push(state.currentLv);
+                    state.stats.downgrade++;
+                    sfxDowngrade();
+                    stage.classList.add('animate-shake');
+                    setTimeout(() => stage.classList.remove('animate-shake'), 380);
+                    spawnShockwaveAndSparks('#f59e0b', 10);
+                    showResultBanner(`🔻 강화 하락! +${state.currentLv}강`, 'bg-amber-950/90 border-amber-500 text-amber-300');
+                    addLog(`🔻 [하락] +${prevLv} → +${state.currentLv} ${SWORD_DATA[state.currentLv].name}`, 'text-amber-400');
+                } else {
+                    // 파괴 판정
+                    if (useProtect) {
+                        state.protects--;
+                        state.stats.keep++;
+                        sfxKeep();
+                        spawnShockwaveAndSparks('#22d3ee', 18);
+                        showResultBanner(`🛡️ 파괴 방지권이 검을 보호했습니다!`, 'bg-cyan-950/90 border-cyan-400 text-cyan-200');
+                        addLog(`🛡️ [보호] 파괴 방지권 소모 (+${prevLv} ${curData.name} 유지)`, 'text-cyan-300 font-bold');
+                    } else {
+                        state.isDestroyed = true;
+                        state.stats.destroy++;
+                        sfxDestroy();
+                        buzz([60, 40, 160]);
+                        stage.classList.add('animate-mega-shake');
+                        setTimeout(() => stage.classList.remove('animate-mega-shake'), 650);
+                        document.getElementById('sword-svg').classList.add('animate-shatter');
+                        spawnShockwaveAndSparks('#ef4444', 24);
+                        showResultBanner(`💥 검이 산산조각 파괴되었습니다...`, 'bg-rose-950/95 border-rose-500 text-rose-200');
+                        addLog(`💥 [파괴] +${prevLv} ${curData.name} 파괴됨`, 'text-rose-400 font-bold');
+                    }
+                }
+
+                updateUI();
+                saveGame();
+            }, 310);
+
+            setTimeout(() => {
+                isEnhancing = false;
+                updateUI();
+            }, 580);
+        }
+
+        const CONFIRM_LV = 10; // 이 강화 수치부터는 판매/버리기 전에 한 번 더 확인
+        function sellCurrentSword(confirmed) {
+            if (isEnhancing || state.isDestroyed) return;
+            const data = SWORD_DATA[state.currentLv];
+            if (!confirmed && state.currentLv >= CONFIRM_LV) {
+                return askConfirm('검을 판매할까요?', `+${data.lv} ${data.name}을(를) ${fmtShort(data.sell)} G에 판매합니다.`, '판매', () => sellCurrentSword(true));
+            }
+            if (data.sell <= 0) {
+                showToast('판매할 수 없는 기본 검입니다.', 'error');
+                return;
+            }
+            state.gold += data.sell;
+            state.stats.totalGold += data.sell;
+            sfxCoin();
+            addLog(`💰 [판매] +${state.currentLv} ${data.name} → ${fmtShort(data.sell)} G`, 'text-amber-300');
+            showToast(`+${state.currentLv} ${data.name} 판매 (+${fmtShort(data.sell)} G)`, 'success');
+            state.currentLv = 0;
+            state.isDestroyed = false;
+            updateUI();
+            saveGame();
+        }
+
+        function storeCurrentSword() {
+            if (isEnhancing || state.isDestroyed) return;
+            if (state.warehouse.length >= WAREHOUSE_LIMIT) {
+                showToast('보관 창고가 가득 찼습니다! (최대 16개)', 'error');
+                return;
+            }
+            const storedLv = state.currentLv;
+            state.warehouse.push(storedLv);
+            addLog(`🏛️ [보관] +${storedLv} ${SWORD_DATA[storedLv].name} 창고 보관 완료`, 'text-indigo-300');
+            showToast(`창고에 보관하고 새 +0 검을 지급받았습니다.`, 'info');
+            state.currentLv = 0;
+            state.isDestroyed = false;
+            updateUI();
+            saveGame();
+        }
+
+        function getNewSword(confirmed) {
+            if (isEnhancing) return;
+            if (!confirmed && !state.isDestroyed && state.currentLv > 0) {
+                const cur = SWORD_DATA[state.currentLv];
+                return askConfirm('지금 검을 버릴까요?', `+${cur.lv} ${cur.name}이(가) 사라집니다. 간직하려면 창고에 보관하세요.`, '버리고 새 검 받기', () => getNewSword(true));
+            }
+            state.currentLv = 0;
+            state.isDestroyed = false;
+            const svg = document.getElementById('sword-svg');
+            svg.classList.remove('animate-shatter');
+            showToast('새로운 +0 녹슨 숏소드를 지급받았습니다.', 'info');
+            updateUI();
+            saveGame();
+        }
+
+        /* ==========================================================================
+           8. UI 업데이트 (대장간 / 헤더 / 창고 / 동굴 / 도감 / 통계)
+           ========================================================================== */
+        function updateUI() {
+            const data = SWORD_DATA[state.currentLv];
+            const nextData = SWORD_DATA[Math.min(MAX_ENHANCE, state.currentLv + 1)];
+
+            // 헤더
+            document.getElementById('ui-gold').textContent = `${fmtShort(state.gold)} G`;
+            document.getElementById('ui-protects').textContent = `${state.protects} 개`;
+            document.getElementById('ui-luck-potions').textContent = `${state.luckPotions} 개`;
+            document.getElementById('nav-warehouse-count').textContent = `${state.warehouse.length}/${WAREHOUSE_LIMIT}`;
+            document.getElementById('nav-cave-wave').textContent = `Lv.${state.cave.wave}`;
+
+            // 대장간 정보
+            const badge = document.getElementById('ui-tier-badge');
+            badge.style.backgroundColor = data.color;
+            document.getElementById('ui-tier-name').textContent = state.isDestroyed ? '파괴됨' : data.tier;
+            document.getElementById('ui-tier-name').style.color = state.isDestroyed ? '#f87171' : data.color;
+            document.getElementById('ui-weapon-type').textContent = state.isDestroyed ? '파편' : (data.weaponType || '검');
+
+            document.getElementById('ui-sword-name').textContent = state.isDestroyed
+                ? '파괴된 검의 잔해'
+                : `+${data.lv} ${data.name}`;
+
+            document.getElementById('ui-atk').textContent = state.isDestroyed ? '1' : fmtShort(data.atk);
+            document.getElementById('ui-next-atk').textContent = state.isDestroyed ? '' : state.currentLv < MAX_ENHANCE
+                ? `(→ ${fmtShort(nextData.atk)})`
+                : '(MAX)';
+            document.getElementById('ui-sell-price').textContent = data.sell > 0 && !state.isDestroyed ? `${fmtShort(data.sell)} G` : '판매 불가';
+
+            // 검 SVG & 오라
+            const swordSvg = document.getElementById('sword-svg');
+            if (!state.isDestroyed) {
+                swordSvg.classList.remove('animate-shatter');
+                swordSvg.innerHTML = getSwordSvgMarkup(state.currentLv, 'forge');
+                swordSvg.setAttribute('class', `w-44 h-44 lg:w-[17rem] lg:h-[17rem] sword-diagonal transition-all duration-500 overflow-visible ${data.glow}`);
+                document.getElementById('magic-circle-bg').style.color = data.color;
+                document.getElementById('sword-aura-bg').style.backgroundColor = `${data.color}22`;
+            }
+
+            // 확률 대시보드
+            const probs = getEffectiveProbs(state.currentLv);
+            document.getElementById('bar-success').style.width = `${probs.s}%`;
+            document.getElementById('bar-keep').style.width = `${probs.k}%`;
+            document.getElementById('bar-downgrade').style.width = `${probs.d}%`;
+            document.getElementById('bar-destroy').style.width = `${probs.b}%`;
+
+            document.getElementById('prob-success').textContent = `${probs.s}%`;
+            document.getElementById('prob-keep').textContent = `${probs.k}%`;
+            document.getElementById('prob-downgrade').textContent = `${probs.d}%`;
+            document.getElementById('prob-destroy').textContent = `${probs.b}%`;
+
+            const chkProtect = document.getElementById('chk-protect').checked && state.protects > 0;
+            const chkLuck = document.getElementById('chk-luck').checked && state.luckPotions > 0;
+            document.getElementById('ui-protect-status').classList.toggle('hidden', !chkProtect);
+            document.getElementById('ui-luck-status').classList.toggle('hidden', !chkLuck);
+
+            // 버튼 상태
+            const btnEnhance = document.getElementById('btn-enhance');
+            const btnEnhanceText = document.getElementById('btn-enhance-text');
+            if (state.isDestroyed) {
+                btnEnhance.disabled = isEnhancing;
+                btnEnhanceText.textContent = '새 검 받고 다시 시작';
+            } else if (state.currentLv >= MAX_ENHANCE) {
+                btnEnhance.disabled = true;
+                btnEnhanceText.textContent = '최고 강화 단계 (+50) 달성!';
+            } else {
+                btnEnhance.disabled = isEnhancing || state.gold < data.cost;
+                btnEnhanceText.textContent = `강화하기 (${fmtShort(data.cost)} G)`;
+            }
+
+            document.getElementById('btn-sell').disabled = state.isDestroyed || data.sell <= 0 || isEnhancing;
+            document.getElementById('btn-store').disabled = state.isDestroyed || state.warehouse.length >= WAREHOUSE_LIMIT || isEnhancing;
+
+            // 동굴 정보도 함께 동기화
+            if (!document.getElementById('view-cave').classList.contains('hidden')) {
+                renderCave();
+            }
+        }
+
+        function renderWarehouse() {
+            document.getElementById('warehouse-count-text').textContent = state.warehouse.length;
+            const grid = document.getElementById('warehouse-grid');
+            let html = '';
+
+            for (let i = 0; i < WAREHOUSE_LIMIT; i++) {
+                if (i < state.warehouse.length) {
+                    const lv = state.warehouse[i];
+                    const d = SWORD_DATA[lv];
+                    html += `
+                        <div class="bg-[#0d1018] border border-amber-500/30 rounded-2xl p-3.5 flex flex-col justify-between gap-2 hover:border-amber-400/60 transition">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#181c29]" style="color:${d.color}">${d.tier}</span>
+                                <span class="text-xs font-black text-amber-300">+${lv}</span>
+                            </div>
+                            <div class="flex justify-center py-1">
+                                <svg class="w-20 h-20 sword-diagonal-sm overflow-visible ${d.glow}" viewBox="0 0 240 240" fill="none">${getSwordSvgMarkup(lv, 'wh' + i)}</svg>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-xs font-black text-white truncate">${d.name}</div>
+                                <div class="text-[11px] text-rose-400 mt-0.5">⚔️ ${fmtShort(d.atk)} &bull; 💰 ${fmtShort(d.sell)} G</div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-1.5 mt-1">
+                                <button onclick="equipFromWarehouse(${i})" class="py-2.5 lg:py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/40 border border-indigo-400/40 text-indigo-200 text-[11px] font-bold transition active:scale-95">장착</button>
+                                <button onclick="sellFromWarehouse(${i})" class="py-2.5 lg:py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/40 border border-amber-400/40 text-amber-200 text-[11px] font-bold transition active:scale-95">판매</button>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="bg-[#0b0d14]/60 border border-dashed border-[#24293b] rounded-2xl p-4 flex flex-col items-center justify-center min-h-[195px] text-slate-600">
+                            <span class="text-2xl mb-1 opacity-40">⬜</span>
+                            <span class="text-[11px] font-bold">빈 슬롯 #${i + 1}</span>
+                        </div>
+                    `;
+                }
+            }
+            grid.innerHTML = html;
+        }
+
+        function equipFromWarehouse(index) {
+            if (isEnhancing) return;
+            const targetLv = state.warehouse[index];
+            if (state.isDestroyed) {
+                state.warehouse.splice(index, 1);
+                state.currentLv = targetLv;
+                state.isDestroyed = false;
+            } else {
+                const oldLv = state.currentLv;
+                state.warehouse[index] = oldLv;
+                state.currentLv = targetLv;
+            }
+            showToast(`+${targetLv} ${SWORD_DATA[targetLv].name} 장착 완료!`, 'success');
+            updateUI();
+            renderWarehouse();
+            saveGame();
+        }
+
+        function sellFromWarehouse(index, confirmed) {
+            const lv = state.warehouse[index];
+            const d = SWORD_DATA[lv];
+            if (!confirmed && lv >= CONFIRM_LV) {
+                return askConfirm('검을 판매할까요?', `창고의 +${lv} ${d.name}을(를) ${fmtShort(d.sell)} G에 판매합니다.`, '판매', () => sellFromWarehouse(index, true));
+            }
+            if (d.sell <= 0) {
+                showToast('판매할 수 없는 기본 검입니다.', 'error');
+                return;
+            }
+            state.warehouse.splice(index, 1);
+            state.gold += d.sell;
+            state.stats.totalGold += d.sell;
+            sfxCoin();
+            showToast(`창고의 +${lv} ${d.name} 판매 (+${fmtShort(d.sell)} G)`, 'success');
+            updateUI();
+            renderWarehouse();
+            saveGame();
+        }
+
+        /* ==========================================================================
+           9. 심연의 동굴 전투 로직
+           ========================================================================== */
+        function renderCave() {
+            const wave = state.cave.wave;
+            const info = getMonsterInfo(wave);
+            const curData = SWORD_DATA[state.currentLv];
+
+            if (!state.cave.monsterMaxHp || state.cave.monsterMaxHp !== info.maxHp) {
+                state.cave.monsterMaxHp = info.maxHp;
+                state.cave.monsterHp = Math.min(state.cave.monsterHp || info.maxHp, info.maxHp);
+            }
+
+            document.getElementById('cave-wave-badge').textContent = `웨이브 Lv.${wave}`;
+            document.getElementById('cave-boss-badge').classList.toggle('hidden', !info.isBoss);
+            document.getElementById('cave-max-wave').textContent = `Lv.${state.cave.maxWave}`;
+            document.getElementById('btn-prev-wave').disabled = wave <= 1;
+            document.getElementById('btn-next-wave').disabled = wave >= state.cave.maxWave;
+
+            document.getElementById('monster-name').textContent = info.name;
+            document.getElementById('monster-hp-text').textContent = `${fmtShort(state.cave.monsterHp)} / ${fmtShort(info.maxHp)} HP`;
+            const hpPct = Math.max(0, Math.min(100, (state.cave.monsterHp / info.maxHp) * 100));
+            document.getElementById('monster-hp-bar').style.width = `${hpPct}%`;
+
+            const heroSvg = document.getElementById('cave-hero-sword-svg');
+            // 검/몬스터 그림은 바뀔 때만 다시 그려서 자동 전투 중 끊김을 줄임
+            const heroKey = state.isDestroyed ? 'broken' : String(state.currentLv);
+            if (heroSvg.dataset.key !== heroKey) {
+                heroSvg.dataset.key = heroKey;
+                heroSvg.innerHTML = state.isDestroyed ? '<text x="120" y="160" font-size="110" text-anchor="middle" transform="rotate(-35 120 120)">👊</text>' : getSwordSvgMarkup(state.currentLv, 'cave');
+                heroSvg.setAttribute('class', `w-20 h-20 sm:w-36 sm:h-36 sword-diagonal overflow-visible ${state.isDestroyed ? 'glow-0' : curData.glow}`);
+            }
+            document.getElementById('cave-equipped-name').textContent = state.isDestroyed ? '파괴됨 (맨주먹)' : `+${curData.lv} ${curData.name}`;
+
+            const atk = state.isDestroyed ? 1 : curData.atk;
+            document.getElementById('cave-atk-power').textContent = fmtShort(atk);
+            document.getElementById('cave-stat-atk').textContent = fmtShort(atk);
+            document.getElementById('cave-stat-reward').textContent = `${fmtShort(info.reward)} G`;
+            document.getElementById('cave-stat-kills').textContent = `${fmt(state.stats.kills)} 마리`;
+
+            renderMonsterSvg(wave);
+        }
+
+        function spawnDamagePopup(amount, isCrit = false) {
+            const layer = document.getElementById('damage-layer');
+            const el = document.createElement('div');
+            el.className = `damage-popup font-black ${isCrit ? 'text-2xl sm:text-3xl text-amber-300' : 'text-lg sm:text-xl text-rose-300'}`;
+            el.style.left = `${68 + (Math.random() * 14 - 7)}%`;
+            el.style.top = `${32 + (Math.random() * 14 - 7)}%`;
+            el.style.textShadow = '0 2px 10px rgba(0,0,0,0.9)';
+            el.textContent = isCrit ? `💥 ${fmtShort(amount)}!` : `-${fmtShort(amount)}`;
+            layer.appendChild(el);
+            setTimeout(() => el.remove(), 850);
+        }
+
+        function attackMonster() {
+            const info = getMonsterInfo(state.cave.wave);
+            const baseAtk = state.isDestroyed ? 1 : SWORD_DATA[state.currentLv].atk;
+            const isCrit = Math.random() < 0.15;
+            const dmg = Math.floor(baseAtk * (isCrit ? 1.8 : 1));
+
+            state.cave.monsterHp = Math.max(0, state.cave.monsterHp - dmg);
+            sfxSlash();
+            spawnDamagePopup(dmg, isCrit);
+
+            const heroWrap = document.getElementById('hero-sword-wrapper');
+            const monWrap = document.getElementById('monster-wrapper');
+            heroWrap.classList.remove('animate-hero-slash');
+            monWrap.classList.remove('animate-monster-hit');
+            void heroWrap.offsetWidth;
+            heroWrap.classList.add('animate-hero-slash');
+            monWrap.classList.add('animate-monster-hit');
+
+            if (state.cave.monsterHp <= 0) {
+                state.gold += info.reward;
+                state.stats.totalGold += info.reward;
+                state.stats.kills++;
+                sfxCoin();
+                // 체력바를 가리지 않도록 처치 보상은 전투 화면 안에 표시
+                const pop = document.createElement('div');
+                pop.className = 'damage-popup font-black text-base sm:text-xl text-amber-300 whitespace-nowrap';
+                pop.style.left = '50%';
+                pop.style.top = '24%';
+                pop.style.textShadow = '0 2px 10px rgba(0,0,0,0.9)';
+                pop.textContent = `🪙 +${fmtShort(info.reward)} G`;
+                document.getElementById('damage-layer').appendChild(pop);
+                setTimeout(() => pop.remove(), 850);
+
+                if (state.cave.wave === state.cave.maxWave) {
+                    state.cave.maxWave++;
+                    state.cave.wave++;
+                }
+                const nextInfo = getMonsterInfo(state.cave.wave);
+                state.cave.monsterMaxHp = nextInfo.maxHp;
+                state.cave.monsterHp = nextInfo.maxHp;
+                updateUI();
+            }
+            renderCave();
+            saveGame();
+        }
+
+        function changeWave(delta) {
+            const next = state.cave.wave + delta;
+            if (next < 1 || next > state.cave.maxWave) return;
+            state.cave.wave = next;
+            const info = getMonsterInfo(next);
+            state.cave.monsterMaxHp = info.maxHp;
+            state.cave.monsterHp = info.maxHp;
+            renderCave();
+            updateUI();
+            saveGame();
+        }
+
+        function toggleAutoBattle() {
+            const icon = document.getElementById('auto-battle-icon');
+            const text = document.getElementById('auto-battle-text');
+            if (autoBattleTimer) {
+                clearInterval(autoBattleTimer);
+                autoBattleTimer = null;
+                icon.textContent = '▶️';
+                text.textContent = '자동 전투 켜기';
+            } else {
+                autoBattleTimer = setInterval(() => {
+                    if (!document.getElementById('view-cave').classList.contains('hidden')) {
+                        attackMonster();
+                    }
+                }, 650);
+                icon.textContent = '⏸️';
+                text.textContent = '자동 전투 중...';
+            }
+        }
+
+        /* ==========================================================================
+           10. 도감 & 통계 & 데이터 초기화
+           ========================================================================== */
+        function renderCodex() {
+            const foundCount = state.discovered.length;
+            const pct = ((foundCount / SWORD_DATA.length) * 100).toFixed(1);
+            document.getElementById('codex-progress').textContent = `발견: ${foundCount} / ${SWORD_DATA.length} (${pct}%)`;
+
+            const grid = document.getElementById('codex-grid');
+            grid.innerHTML = SWORD_DATA.map(d => {
+                const found = state.discovered.includes(d.lv);
+                return `
+                    <div class="bg-[#0d1018] border ${found ? 'border-amber-500/35' : 'border-[#202536] opacity-50'} rounded-xl p-3 text-center">
+                        <div class="text-[10px] font-black mb-1" style="color:${found ? d.color : '#64748b'}">+${d.lv} ${found ? `${d.weaponType || d.tier}` : '미발견'}</div>
+                        <div class="flex justify-center">
+                            <svg class="w-14 h-14 sword-diagonal-sm overflow-visible ${found ? d.glow : 'grayscale opacity-30'}" viewBox="0 0 240 240" fill="none">${getSwordSvgMarkup(d.lv, 'cd' + d.lv)}</svg>
+                        </div>
+                        <div class="text-xs font-bold mt-1 ${found ? 'text-white' : 'text-slate-500'} truncate">${found ? d.name : '???'}</div>
+                        <div class="text-[10px] text-rose-400 mt-0.5">${found ? `⚔️ ${fmtShort(d.atk)}` : '-'}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderStats() {
+            const s = state.stats;
+            document.getElementById('stat-attempts').textContent = `${fmt(s.attempts)} 회`;
+            document.getElementById('stat-breakdown').textContent = `${s.success} / ${s.keep} / ${s.downgrade} / ${s.destroy}`;
+            document.getElementById('stat-jumps').textContent = `${fmt(s.jumps)} 회`;
+            document.getElementById('stat-max-level').textContent = `+${s.maxLv} (${SWORD_DATA[s.maxLv].name})`;
+            document.getElementById('stat-total-gold').textContent = `${fmtShort(s.totalGold)} G`;
+            document.getElementById('stat-kills').textContent = `${fmt(s.kills)} 마리`;
+        }
+
+        function resetAllData(confirmed) {
+            if (!confirmed) {
+                return askConfirm('정말 초기화할까요?', '골드, 검, 창고, 도감, 기록이 모두 지워지고 되돌릴 수 없습니다.', '모두 지우기', () => resetAllData(true));
+            }
+            if (isEnhancing) return;
+            localStorage.removeItem(SAVE_KEY);
+            if (autoBattleTimer) toggleAutoBattle();
+            state = JSON.parse(JSON.stringify(defaultState));
+            closeModal('modal-stats');
+            renderLogs();
+            updateUI();
+            renderWarehouse();
+            renderCave();
+            showToast('모든 진행 데이터가 초기화되었습니다.', 'info');
+        }
+
+        /* ==========================================================================
+           11. 키보드 단축키 (Space: 강화) & 초기화
+           ========================================================================== */
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Escape') document.querySelectorAll('.modal-shell.flex').forEach(m => closeModal(m.id));
+            if (e.code === 'Space' && !document.getElementById('view-forge').classList.contains('hidden') && !document.querySelector('.modal-shell.flex')) {
+                e.preventDefault();
+                if (document.activeElement) document.activeElement.blur();
+                if (state.isDestroyed && e.repeat) return;
+                enhanceSword();
+            }
+        });
+
+        // 아이폰은 첫 터치 때 소리를 켜 줘야 효과음이 나옴
+        window.addEventListener('pointerdown', () => { try { if (state.soundOn) getAudioCtx(); } catch (e) {} }, { passive: true });
+
+        // 피격 동작이 끝나면 다시 숨쉬는 동작으로
+        document.getElementById('monster-wrapper').addEventListener('animationend', e => {
+            if (e.animationName === 'monsterHit') e.currentTarget.classList.remove('animate-monster-hit');
+        });
+        document.getElementById('sword-visual-wrapper').addEventListener('animationend', e => {
+            if (e.animationName === 'anvilSwordImpact') e.currentTarget.classList.remove('animate-anvil-impact');
+        });
+
+        window.onload = function () {
+            loadGame();
+            document.getElementById('btn-sound').textContent = state.soundOn ? '🔊' : '🔇';
+            spawnEmbers();
+            renderLogs();
+            updateUI();
+            renderCave();
+            if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+        };
+    </script>
+</body>
+</html>
