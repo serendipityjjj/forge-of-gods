@@ -19,6 +19,8 @@
         @font-face { font-family: 'Noto Sans KR'; font-weight: 400; src: url('sans-400.woff2') format('woff2'); font-display: swap; }
         @font-face { font-family: 'Noto Sans KR'; font-weight: 700; src: url('sans-700.woff2') format('woff2'); font-display: swap; }
         @font-face { font-family: 'Noto Sans KR'; font-weight: 900; src: url('sans-900.woff2') format('woff2'); font-display: swap; }
+        /* 기존 글꼴 파일에 없는 '던' 글자 */
+        @font-face { font-family: 'Noto Sans KR'; font-weight: 900; src: url('data:font/woff2;base64,d09GMgABAAAAAANMABIAAAAABtwAAALvAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGYFwGyAcSAZgP1NUQVQqADQRCAp4gQABNgIkAwgLBgAEIAWENgcgDAcXJBgGG6YFCJ6DTdmNFSfEeaoTD8HM3yL/douKh6+18v3uOZrdAKNwhBKYNKBEsMguFhWBvFz5xGb/b07/LRmwBboyDZDdQpeWby8dADpAxcrg8+jM1oSCBc+/3uv5v5n+8bzCfEyBgDNbQ6AXWNn2XgJpWkLb6hbeO+ADChyOTreJQvp4KBIiMcKv5++NQqjaAbABq2Hy1J4RsK5eUCJQt14hYajbwMf8YFUQBJsBf/MWfjoGdVJAUuhNy+ypgPn1qvbynMq1OwflPM8yVNtX6IzduFoWuDn9dUJfCo3Grms5eckSalp3WfEH9TV3cJ1AOACh1FMJZMk0BXQBYOOUJmubhstwGS7DZbisrQwF7Rf5VN5WRzqZJoBZeTqWcccUkCoJR4SsCZOb+qHh8cT6SmaqdpzieGAgIPVJv9BXihAaBTpC6Clp//rANEJIAqJ9PgwSMjpiDvdZfYFCIXi8IFFLf3HPTQgQopaAXJBAgXr0B0YCUADqq/VFURSLK0dfbp/78vEzo8ytVFO5u8KWiypQrmkDrXMllYvP9g6vM7S8qq5emsnYyaNz/p7XU4tu1H7e3br7qFlz5eHJ9UPbHXMHBFLUT/19rc9kbs2/tJxb4GcD7IA/3t+wpHY/9+ceoF4CQXH8/+QWS3TmfggAkHKLNfnSEghJfykgAADQZBdGFE24wo4No92ySWtv2Gyy32bRZetsiiKm3tA4qohQjXuHo72MeGUokQnm5uTiZbNX3VywRhJKQGBGAdOmTaniCHgusuP5d9qJqCgHEytsTtC0AGwIEUcoZhESrA0VMw3rw4siMINh1AyFiDCw60NNo7BhvJg4rNsQbERAUAzWJIInChtC+M2I4Cnc7JycvGw6uFVr1KJJv2q8I7q4orbBsasUcUFUDKYwAAzFnj+r2JW2c3GpIHEUL4zUp8mIeQTn+yJVxteNk2cYHB8O8guYLi9jgNqW8dwnX0Ri5wF7ItpCf/+r5BYDGfJrBACIxw8GAg==') format('woff2'); font-display: swap; unicode-range: U+B358; }
         @font-face { font-family: 'Noto Serif KR'; font-weight: 900; src: url('serif-900.woff2') format('woff2'); font-display: swap; }
         @font-face { font-family: 'Cinzel'; font-weight: 700; src: url('cinzel-700.woff2') format('woff2'); font-display: swap; }
         @font-face { font-family: 'Cinzel'; font-weight: 900; src: url('cinzel-900.woff2') format('woff2'); font-display: swap; }
@@ -333,7 +335,7 @@
             #ui-sword-name { font-size: 1.3rem; line-height: 1.3; }
             #forge-stats { margin-top: .35rem; gap: .35rem; flex-wrap: nowrap; }
             #forge-stats > div { padding: .3rem .5rem; font-size: .72rem; white-space: nowrap; }
-            #sword-stage { height: clamp(10.5rem, 27dvh, 20rem); margin: .5rem 0; }
+            #sword-stage { height: clamp(9rem, calc(27dvh - 3.2rem), 20rem); margin: .5rem 0; }
             #prob-box { padding: .55rem; margin-bottom: .5rem; }
             #prob-box > div + div { margin-top: .45rem; padding-top: .45rem; }
             #prob-box .bar-wrap { margin-bottom: .4rem; }
@@ -350,6 +352,7 @@
             #opt-box > div { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: .4rem; }
             #opt-box label { border: 0; padding: 0; min-height: 2.5rem; font-size: .74rem; white-space: nowrap; }
             #btn-enhance { padding: 0; min-height: 3.2rem; }
+            #btn-dungeon { padding: 0; min-height: 2.8rem; }
             #forge-sub button { min-height: 2.6rem; padding: 0; font-size: .8rem; }
 
             #cave-head { margin-bottom: .5rem; }
@@ -375,7 +378,7 @@
         @media (max-width: 350px) { #hdr-logo { display: none; } #hdr-brand h1 { font-size: .74rem; } }
         /* 작은 폰 세로 화면: 확률표까지 보이도록 무대를 낮춤 */
         @media (max-width: 1023px) and (max-height: 720px) and (orientation: portrait) {
-            #sword-stage { height: clamp(6rem, calc(100dvh - 33.4rem), 11rem); margin: .35rem 0; }
+            #sword-stage { height: clamp(6rem, calc(100dvh - 36.6rem), 11rem); margin: .35rem 0; }
             #sword-svg { width: 7.5rem; height: 7.5rem; }
             #jump-box, #forge-head > div:first-child { display: none; }
             #prob-box { padding: .4rem .55rem; }
@@ -406,6 +409,12 @@
             #ui-next-atk { display: none; }
             #opt-box label { min-height: 2rem; }
             #btn-enhance { min-height: 2.6rem; font-size: 1rem; }
+            /* 가로 화면은 높이가 낮아 강화·던전 버튼을 나란히 배치 */
+            #forge-actions { display: grid; grid-template-columns: 1.4fr 1fr; gap: .4rem; }
+            #forge-actions > * { margin-top: 0 !important; }
+            #opt-box, #forge-sub { grid-column: 1 / -1; }
+            #btn-dungeon { min-height: 2.6rem; }
+            #btn-dungeon-wave { display: none; }
             #forge-sub button { min-height: 2.2rem; }
             #sword-svg { width: 9.5rem; height: 9.5rem; }
             #cave-panel { grid-template-rows: auto auto 1fr; }
@@ -721,6 +730,13 @@
                     <button id="btn-enhance" onclick="enhanceSword()" class="w-full py-4 sm:py-4 px-5 rounded-2xl font-black text-lg sm:text-lg tracking-wide text-slate-950 bg-gradient-to-r from-amber-300 via-amber-400 to-orange-500 hover:from-amber-200 hover:to-orange-400 shadow-[0_0_25px_rgba(245,158,11,0.45)] border border-amber-200/80 transition active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
                         <span>🔨</span>
                         <span id="btn-enhance-text">강화하기 (200 G)</span>
+                    </button>
+
+                    <!-- 던전(심연의 동굴) 입장 버튼 -->
+                    <button id="btn-dungeon" onclick="switchTab('cave')" class="w-full py-3.5 sm:py-4 px-5 rounded-2xl font-black text-base sm:text-lg text-white bg-gradient-to-r from-rose-600 via-red-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 border border-rose-300/60 transition active:scale-[0.98] flex items-center justify-center gap-2">
+                        <span>⚔️</span>
+                        <span>던전 입장</span>
+                        <span id="btn-dungeon-wave" class="text-xs sm:text-sm opacity-90">심연의 동굴 Lv.1</span>
                     </button>
 
                     <!-- 보조 액션 버튼 (판매 / 창고 보관 / 새 검 받기) -->
@@ -2069,6 +2085,7 @@
             document.getElementById('ui-luck-potions').textContent = `${state.luckPotions} 개`;
             document.getElementById('nav-warehouse-count').textContent = `${state.warehouse.length}/${WAREHOUSE_LIMIT}`;
             document.getElementById('nav-cave-wave').textContent = `Lv.${state.cave.wave}`;
+            document.getElementById('btn-dungeon-wave').textContent = `심연의 동굴 Lv.${state.cave.wave}`;
 
             // 대장간 정보
             const badge = document.getElementById('ui-tier-badge');
